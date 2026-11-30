@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-11-02",
+  "updated_at": "2026-11-30",
   "products": {
     "triageiq": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "TriageIQ",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -11,13 +11,13 @@
       "demoUrl": null
     },
     "warmer": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "liveUrl": "https://playwarmer.vercel.app/",
       "httpStatus": 200,
       "demoUrl": null
     },
     "multimodal-fashion-recommender": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "Multimodal Fashion Recommender",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -27,7 +27,7 @@
       "demoUrl": null
     },
     "style-maitri": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "Agentic Shopping Assistant",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -36,7 +36,7 @@
       "demoUrl": null
     },
     "shelfsense": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "ShelfSense-M5",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -44,7 +44,7 @@
       "demoUrl": null
     },
     "aetherart": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "AetherArt",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -54,7 +54,7 @@
       "demoStatus": 503
     },
     "agentgauge": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "AgentGauge",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -63,7 +63,7 @@
       "pypiPresence": 200
     },
     "reclaim": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "Reclaim",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -72,7 +72,7 @@
       "demoUrl": null
     },
     "reviewiq": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "review-iq",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -82,7 +82,7 @@
       "demoStatus": 200
     },
     "gold-rate-tracker": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "Gold Rate Tracker",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -91,7 +91,7 @@
       "demoUrl": null
     },
     "dealhunter": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "DealHunter — Agentic Flight Search",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -100,7 +100,7 @@
       "demoUrl": null
     },
     "tracegauge": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "tracegauge",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -110,17 +110,17 @@
       "demoStatus": 200
     },
     "adk-tracegauge": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "adk-tracegauge",
       "repoVisibility": "public",
       "repoArchived": false,
       "liveUrl": null,
       "demoUrl": "https://github.com/gaurav-gandhi-2411/adk-tracegauge/blob/main/reports/quickstart_wall_clock_2026-10-22/SUMMARY.md",
       "pypiPresence": 200,
-      "demoStatus": 200
+      "demoStatus": 503
     },
     "expense-tracker": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "expense-tracker",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -129,7 +129,7 @@
       "demoUrl": null
     },
     "eval-defect-bench": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-11-30",
       "name": "eval-defect-bench",
       "repoVisibility": "public",
       "repoArchived": false,
