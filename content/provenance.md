@@ -1379,3 +1379,44 @@ which carries the full table since triage-iq 91282bb, 2026-10-17):
 Not changed here: the resolution-time row (the served behaviour changed under ADR-0064 and needs
 its own re-verification) and `content/resume-data.json` / `content/resume-metrics.json` /
 `public/resume.pdf`, which remain on the old figures until the owner regenerates the résumé.
+
+## Wave 15 pipeline proposals — 2026-11-30 (LLM-consensus, pending human review)
+
+Each proposal below passed all three stages (curator score against `docs/content-pipeline-rubric.md`, framer draft, verifier cross-check from a different model family) but is **not yet reflected in any case study** — this is LLM-consensus judgment, not a human-reviewed claim. Fold into the relevant case study by hand if you agree; delete this section once actioned or rejected.
+
+- **gaurav-gandhi-2411/triage-iq** (curator 4/5 — Shows a strong, verifiable performance metric for the LLM judge, but lacks a date to confirm freshness.; verifier: The draft accurately reflects all numerical values, percentages, sample sizes, and confidence intervals present in the source text without adding unsupported claims or altering the tone.)
+  Source: `README.md:52`
+  Draft: "Measured LLM synthesis quality, achieving a mean judge score of 12.09 out of 15 (80.6%) across 64 samples, with a bootstrap 95 % CI of 11.64–12.52."
+  Suggested provenance ID: `triage-iq-llm-synthesis`
+- **gaurav-gandhi-2411/triage-iq** (curator 4/5 — Shows a measurable 68.8% component accuracy, verifiable in the README, but lacks a recent timestamp.; verifier: The draft accurately reflects the specific metrics, confidence interval, and terminology found in the source text without adding unsupported claims or altering the tone.)
+  Source: `README.md:53`
+  Draft: "Measured component accuracy for LLM synthesis at 68.8% (44/64) with a Wilson 95% confidence interval of 56.6–78.8%."
+  Suggested provenance ID: `triage-iq-llm-synthesis-accuracy`
+- **gaurav-gandhi-2411/triage-iq** (curator 4/5 — The fact shows a concrete, verifiable evaluation skill (statistical scoring of LLM stages) and is present in the README, adding new detail not covered in the current copy, though it lacks a recent timestamp.; verifier: All specific numbers (2000 resamples, seed 42, 64-issue set, 44/64 matches) and claims (local judge, no live LLM calls) are explicitly supported by the source text without tone drift or unsupported extrapolation.)
+  Source: `README.md:61`
+  Draft: "Scored each pipeline stage on held‑out data using Wilson or bootstrap intervals (2 000 resamples, seed 42) and measured LLM quality with a local qwen3:8b judge on a 64‑issue gold set, achieving 44/64 exact matches while keeping CI free of live LLM calls."
+  Suggested provenance ID: `triage-iq-evaluation`
+- **gaurav-gandhi-2411/triage-iq** (curator 4/5 — Shows a measurable ML performance gain and is directly in the README, but lacks a recent timestamp; verifier: The draft accurately reflects the specific metric (+6.95pp), model (LightGBM), bucket (k8s), and baseline (majority) found in the source text without introducing unsupported claims or tone drift.)
+  Source: `README.md:91`
+  Draft: "Improved model performance by 6.95 percentage points using LightGBM in the k8s bucket versus the majority baseline."
+  Suggested provenance ID: `triage-iq-readme`
+- **gaurav-gandhi-2411/shelfsense-m5** (curator 4/5 — Demonstrates solid forecasting insight and is verbatim in the README, though not dated recent, and adds new detail beyond existing copy.; verifier: The draft accurately reflects the specific claims, numbers (68%, 55%, lag-7/14/28), and technical terminology (Tweedie, SNAP, hierarchy encodings) present in the source text without introducing unsupported assertions or tone drift.)
+  Source: `README.md:43`
+  Draft: "Diagnosed that a compound‑Poisson (Tweedie) loss, hierarchy encodings and SNAP plus lag‑7/14/28 features were essential, and predicted a 68% zero‑rate and 55% lumpy/erratic series—showing per‑series methods would collapse while a cross‑series global model could recover the signal."
+  Suggested provenance ID: `readme-eda-implication`
+- **gaurav-gandhi-2411/shelfsense-m5** (curator 4/5 — Demonstrates a measurable forecasting skill and is verifiable in the README, but lacks a recent date and adds details not yet covered in the case‑study copy.; verifier: The draft accurately reflects the source text's specific numbers (1,000 series, 334/333/333 split, 0.6541 WRMSSE, 0.8377 score) and correctly summarizes the causal reasoning regarding revenue weight without introducing unsupported claims or tone drift.)
+  Source: `README.md:109`
+  Draft: "Built a stratified sample of 1,000 series (334 FOODS, 333 HOUSEHOLD, 333 HOBBIES) to make ETS/ARIMA/Prophet experiments feasible. The sample achieved an ETS WRMSSE of 0.6541 and reproduced the public Kaggle score of 0.8377, showing that the reduced set carries insufficient revenue weight to shift the full‑catalogue score."
+  Suggested provenance ID: `shelfsense-m5-sample`
+- **gaurav-gandhi-2411/review-iq** (curator 3/5 — Demonstrates calibration/quality‑control skill and is verbatim in the README, but has no date and no explicit measurable outcome.; verifier: The draft accurately reflects the specific numbers (9/33, tolerance <= 2), the model name, and the action taken (dropped/removed) as stated in the source text without adding unsupported claims or altering the tone.)
+  Source: `README.md:486`
+  Draft: "Identified calibration issues and removed the allam-2-7b model from the active panel after it failed 9 out of 33 control‑set field checks (tolerance ≤ 2)."
+  Suggested provenance ID: `calibration-drop-allam-2-7b`
+- **gaurav-gandhi-2411/multimodal-fashion-recommender** (curator 4/5 — Shows measurable analysis skill and is directly verifiable in the README, but lacks a recent timestamp while adding new detail not covered in current copy; verifier: The draft accurately reflects the specific metrics (0.33–0.38), the behavioral description, the model's performance (correct color, weak confidence), and the proposed solution found in the source text without introducing unsupported claims or tone drift.)
+  Source: `README.md:202`
+  Draft: "Diagnosed that users who browse a single colour across many product types generate the lowest fused similarity scores (0.33–0.38), showing the model retrieves the correct colour but with weak confidence; identified a colour‑aware re‑ranking post‑step as a clear improvement."
+  Suggested provenance ID: `readme-202`
+- **gaurav-gandhi-2411/AetherArt** (curator 4/5 — Shows a concrete model‑training skill and is directly sourced, but its recency is unclear and it isn’t redundant with existing copy.; verifier: The draft accurately reflects the source text's claims regarding the sweep steps (500/1000/1500), the number of prompts (four), the seed (42), and the visual selection method, without introducing unsupported numbers or tone drift.)
+  Source: `README.md:59`
+  Draft: "Visually evaluated checkpoints across 500, 1000, and 1500‑step sweeps using four fixed prompts at seed 42, and selected the best checkpoint (see the winning‑checkpoint grid)."
+  Suggested provenance ID: `lora-checkpoint-selection`
