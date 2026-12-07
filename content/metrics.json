@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-10",
+  "updated_at": "2026-12-07",
   "_readme": "Machine-refreshable metric store (wave 13). Keys are provenance IDs (content/provenance.md). Values are refreshed weekly by .github/workflows/metrics-refresh.yml from each source repo's .portfolio/metrics.json — via a reviewed PR, never a direct commit. Hand-edit only to correct an error; the narrative provenance record stays in content/provenance.md.",
   "metrics": {
     "warmer:hinglish-fix": {
@@ -36,12 +36,12 @@
     },
     "style-maitri:catalogue-size": {
       "label": "Cross-store catalogue",
-      "value": "52,494 items across 8 stores",
+      "value": "88,947 searchable items across 38 indexed stores",
       "repo": "gaurav-gandhi-2411/agentic-shopping-assistant",
-      "source_file": "reports/soldout_filter_fix_2026-07-12.txt",
-      "source_line": 28,
-      "commit_sha": "db4a6edf4e1d45ac6f075c44f17f6aad47db5c78",
-      "measured_at": "2026-07-12",
+      "source_file": "reports/served_index_2026-12-05.md",
+      "source_line": 8,
+      "commit_sha": "b9c3dc94889c4cfd3fddf4fd1fd2d15105b6be99",
+      "measured_at": "2026-12-05",
       "note": "SHA re-pointed 2026-08-13 from 5996226 (pre-squash-merge branch commit, not an ancestor of master) to the merge commit that landed it. Line 28 verified to hold the headline figure: \"Catalogue size: 61,883 -> 52,494 items\"; the \"across all 8 stores\" qualifier wraps to line 29. Corrected 2026-08-06: the prior ~112K/42-store value traced to a gitignored, never-committed data/processed/unified/catalogue.parquet read. reports/soldout_filter_fix_2026-07-12.txt:28 reads: 'Catalogue size: 61,883 -> 52,494 items ... across all 8 stores' — the committed, git-verifiable figure."
     },
     "triageiq:classifier-top3-k8s": {
@@ -247,9 +247,9 @@
   "informational": {
     "hf:downloads-alltime": {
       "label": "Hugging Face cumulative model downloads",
-      "value": 1033,
+      "value": 1925,
       "source": "https://huggingface.co/api/models?author=gauravgandhi2411&expand[]=downloadsAllTime",
-      "measured_at": "2026-08-10",
+      "measured_at": "2026-12-07",
       "note": "Not displayed on the site — below the agreed low-thousands bar for a headline stat (wave 13). Tracked here so the weekly refresh PR surfaces growth."
     }
   }
