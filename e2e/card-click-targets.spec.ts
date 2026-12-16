@@ -38,17 +38,18 @@ test.describe("project card click target", () => {
     await expect(page).toHaveURL(/\/work\/aetherart$/);
   });
 
+  // AetherArt is offline (no Live link) since 2026-12-17, so this uses Style Maitri, which has both.
   test("Live and Source still navigate to their own targets, not the case study", async ({ page }) => {
     await page.goto("/projects");
-    const card = page.locator('[data-slug="aetherart"]');
+    const card = page.locator('[data-slug="style-maitri"]');
     await card.scrollIntoViewIfNeeded();
 
     const live = card.getByRole("link", { name: /^Live/ });
-    await expect(live).toHaveAttribute("href", "https://gaurav-gandhi.vercel.app/warmup/aetherart");
+    await expect(live).toHaveAttribute("href", "https://gaurav-gandhi.vercel.app/warmup/style-maitri");
     await expect(live).toHaveAttribute("target", "_blank");
 
     const source = card.getByRole("link", { name: /^Source/ });
-    await expect(source).toHaveAttribute("href", "https://github.com/gaurav-gandhi-2411/AetherArt");
+    await expect(source).toHaveAttribute("href", "https://github.com/gaurav-gandhi-2411/agentic-shopping-assistant");
     await expect(source).toHaveAttribute("target", "_blank");
   });
 });
