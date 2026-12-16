@@ -109,10 +109,19 @@ export const products: Product[] = [
     tagline:
       "Turns a prompt or a photo into a Japanese woodblock print, on a LoRA I fine-tuned to hold that style.",
     // GPU-backed (L4), min-instances=0 — a bare min-instances=1 would run
-    // ~$759/mo (see content/warmup.ts). Routed through the warming bridge
-    // instead of the raw Cloud Run URL; also drops the GCP project number
+    // ~$759/mo (see content/warmup.ts). Was routed through the warming bridge
+    // instead of the raw Cloud Run URL; also dropped the GCP project number
     // that URL leaks.
-    liveUrl: "https://gaurav-gandhi.vercel.app/warmup/aetherart",
+    // STATUS 2026-12-17: the demo is down (custom domain NXDOMAIN, GCP
+    // project billing disabled, Cloud Run URL 503), so liveUrl is removed
+    // and the card reads "Offline" (code stays linked). The bridge page
+    // itself still returns 200, which is why the Live Link Latency check
+    // never flagged it. See provenance.md's aetherart:status-2026-12-17.
+    offline: {
+      checkedAt: "2026-12-17",
+      evidence:
+        "custom domain aetherart.samidhareviews.xyz NXDOMAIN; GCP project aetherart-prod-260814 billing disabled; Cloud Run URL returns 503",
+    },
     repoUrl: "https://github.com/gaurav-gandhi-2411/AetherArt",
     categories: ["vision", "evals-research"],
     techChips: ["SDXL LoRA", "ControlNet", "Cloud Run"],
