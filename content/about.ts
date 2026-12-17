@@ -20,7 +20,7 @@ export const aboutParagraphs: string[] = [
 
 /** Work lede — sentences 2–3 of the same approved paragraph. The closing
  * clause is real (gold-rate-tracker:headline: the naive baseline genuinely
- * beats the model, and the site says so). */
+ * beats a pretrained model, and the site says so). */
 export const workLede =
   "What I've made so far: a daily word game, a fashion styling assistant, an issue-triage service, and the research they led me to. The numbers are honest, including the one where a simple baseline beat a pretrained forecasting model.";
 
