@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { githubApiGet, formatApiErrorLines } from "./lib/github-api.mjs";
+import { evaluateConsistency } from "./check-card-consistency.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Overridable (was hardcoded) so a forced-error test can point the read/write store at a scratch
@@ -28,6 +29,10 @@ const RESUME_MANIFEST_PATH = join(ROOT, "content", "resume-metrics.json");
 const RESUME_PDF_PATH = join(ROOT, "public", "resume.pdf");
 const SUMMARY_PATH = process.env.SUMMARY_PATH ?? join(ROOT, "metrics-refresh-summary.md");
 const NEW_REPOS_PATH = process.env.NEW_REPOS_PATH ?? join(ROOT, "new-repos.json");
+// Where the hold logic reads the site's copy (products.ts + case studies) from. Overridable so the
+// pending-hold smoketest can plant a fixture tree (and a deliberately unparseable one) -- see
+// refresh-metrics.pending-hold.smoketest.mjs.
+const CONSISTENCY_ROOT = process.env.CONSISTENCY_ROOT ?? ROOT;
 
 const STALE_DAYS = 90;
 // Wave 19 (2026-08-05) — manifest-staleness fail-closed gate. A `.portfolio/
@@ -98,6 +103,7 @@ const changes = []; // { id, field, old, new, source }
 const notes = []; // free-form markdown bullets
 const staleFlags = []; // { id, measured_at }
 const staleManifests = []; // { repo, ids, freshestMeasuredAt, ageDays } — wave 19, item 9
+const heldMetrics = new Map(); // id -> { id, oldValue, oldMeasuredAt, newValue, source, contradictions: [] } — G4
 const rejectedRegressions = []; // { id, repo, currentValue, currentMeasuredAt, incomingValue, incomingMeasuredAt } — wave 19, item 10
 // GitHub REST API (api.github.com) failures only — R3. `.portfolio/metrics.json` manifest
 // fetches above are raw.githubusercontent.com (not the REST API) and stay note-only, as-is.
@@ -138,6 +144,8 @@ function daysSince(iso) {
 // ── 1. Refresh repo-sourced metrics ─────────────────────────────────────
 
 const store = JSON.parse(readFileSync(METRICS_PATH, "utf8"));
+// Pristine copy for the G4 hold step below: a held metric is restored from this, field for field.
+const originalMetrics = structuredClone(store.metrics);
 
 const repos = [...new Set(Object.values(store.metrics).map((m) => m.repo))];
 for (const repo of repos) {
@@ -233,6 +241,91 @@ for (const repo of repos) {
         current[field] = newVal;
       }
     }
+  }
+}
+
+// ── 1b. Hold values that would contradict the site's own copy (G4) ──────
+//
+// A drifted value that the hand-written copy ALSO states (a card tagline, a case-study results
+// row or prose) makes scripts/check-card-consistency.mjs fail on the refresh PR, which used to
+// fail the whole weekly job. Updating the copy needs GG's decision, so until then the value is
+// HELD: the old value stays in the store, the summary lists it with the contradicting file:line,
+// and a ::warning:: is printed. Non-contradicting drifts still apply. The check itself is NOT
+// weakened -- this runs the very same evaluateConsistency() against the CANDIDATE store, and the
+// real check still runs on the PR.
+//
+// Fail closed: if the evaluation throws (unparseable products.ts, case-study barrel out of sync),
+// ALL drifted values are held and the job exits non-zero. It never applies on "could not verify".
+const METRIC_FIELDS = ["value", "label", "source_file", "source_line", "commit_sha", "measured_at"];
+
+function holdMetric(id, contradiction) {
+  let held = heldMetrics.get(id);
+  if (!held) {
+    const original = originalMetrics[id];
+    held = {
+      id,
+      oldValue: original.value,
+      oldMeasuredAt: original.measured_at ?? null,
+      newValue: store.metrics[id].value,
+      source: changes.find((c) => c.id === id)?.source ?? "?",
+      contradictions: [],
+    };
+    heldMetrics.set(id, held);
+    for (const f of METRIC_FIELDS) {
+      if (f in original) store.metrics[id][f] = original[f];
+      else delete store.metrics[id][f];
+    }
+  }
+  held.contradictions.push(contradiction);
+}
+
+// Only a changed `value` can create a contradiction (the checks compare values), so a drift in
+// label/sha/measured_at alone is never held.
+const valueDriftIds = new Set(changes.filter((c) => c.field === "value").map((c) => c.id));
+if (valueDriftIds.size > 0) {
+  try {
+    let settled = false;
+    // Holding one metric can matter to another (a figure's metric and its baseline_ref), so
+    // re-evaluate until a pass finds nothing; each pass holds at least one more id, so
+    // valueDriftIds.size + 1 passes always suffices.
+    for (let pass = 0; pass <= valueDriftIds.size && !settled; pass++) {
+      const { findings } = await evaluateConsistency({ metrics: store.metrics, root: CONSISTENCY_ROOT });
+      const hits = findings.filter(
+        (f) =>
+          f.status === "DRIFT" &&
+          f.metricIds.some((id) => valueDriftIds.has(id) && !heldMetrics.has(id))
+      );
+      if (hits.length === 0) {
+        settled = true;
+        break;
+      }
+      for (const f of hits) {
+        for (const id of f.metricIds) {
+          if (valueDriftIds.has(id) && !heldMetrics.has(id)) holdMetric(id, `${f.where} — ${f.detail}`);
+        }
+      }
+    }
+    if (!settled) throw new Error("hold loop did not converge");
+  } catch (err) {
+    // Could not verify => apply nothing. Restore every drifted metric, not just value drifts.
+    for (const id of new Set(changes.map((c) => c.id))) {
+      holdMetric(id, `consistency evaluation failed, so this value was not applied: ${err.message.split("\n")[0]}`);
+    }
+    console.log(
+      `::warning::Consistency evaluation FAILED (${err.message.split("\n")[0]}) — holding ALL ${heldMetrics.size} drifted metric value(s); nothing applied.`
+    );
+    console.error(
+      "::error::scripts/refresh-metrics.mjs could not evaluate card consistency; fail-closed (G4): every drifted value held, exiting non-zero."
+    );
+    process.exitCode = 1;
+  }
+  for (let i = changes.length - 1; i >= 0; i--) {
+    if (heldMetrics.has(changes[i].id)) changes.splice(i, 1);
+  }
+  for (const h of heldMetrics.values()) {
+    console.log(
+      `::warning::Held ${h.id}: new value "${h.newValue}" (from ${h.source}) not applied, site keeps "${h.oldValue}" — pending approval; contradicts ${h.contradictions.map((c) => c.split(" — ")[0]).join(", ")}`
+    );
   }
 }
 
@@ -399,6 +492,23 @@ if (metricChanges.length > 0) {
 } else {
   lines.push("No repo-sourced metric changes this week.");
 }
+if (heldMetrics.size > 0) {
+  lines.push("");
+  lines.push("### Held, pending approval (NOT applied)");
+  lines.push("");
+  lines.push("| Metric | Old (kept on site) | New (held) | Source | Why held |");
+  lines.push("|---|---|---|---|---|");
+  const cell = (v) => String(v ?? "—").replace(/\|/g, "\\|").replace(/\n/g, " ");
+  for (const h of heldMetrics.values()) {
+    lines.push(
+      `| \`${h.id}\` | ${cell(h.oldValue)} | ${cell(h.newValue)} | ${cell(h.source)} | ${cell(h.contradictions.join("; "))} |`
+    );
+  }
+  lines.push("");
+  lines.push(
+    "> Applying these would make the site's own copy contradict the metric (scripts/check-card-consistency.mjs). Decide, update the listed copy and the value together in a follow-up PR, or leave the old value. The weekly job stays green meanwhile; the same drift is re-proposed (and re-held) each run until resolved."
+  );
+}
 if (staleFlags.length > 0) {
   lines.push("");
   lines.push(`### Stale metrics (not re-measured in ${STALE_DAYS}+ days)`);
@@ -490,7 +600,7 @@ writeFileSync(
 );
 console.log(lines.join("\n"));
 console.log(
-  `\n--> ${shouldWrite ? "content/metrics.json updated" : "no store change"}; ${metricChanges.length} metric change(s), ${staleFlags.length} stale flag(s), ${staleManifests.length} manifest(s) held, ${rejectedRegressions.length} regression(s) rejected, ${brokenLinks.length} broken link(s), ${resumeDrift.length} resume drift(s)${resumeHashNote ? " + resume-hash mismatch" : ""}.`
+  `\n--> ${shouldWrite ? "content/metrics.json updated" : "no store change"}; ${metricChanges.length} metric change(s), ${staleFlags.length} stale flag(s), ${staleManifests.length} manifest(s) held, ${heldMetrics.size} value(s) held pending approval, ${rejectedRegressions.length} regression(s) rejected, ${brokenLinks.length} broken link(s), ${resumeDrift.length} resume drift(s)${resumeHashNote ? " + resume-hash mismatch" : ""}.`
 );
 
 // R3: the run above always finishes and writes its summary/store (a transient failure must not

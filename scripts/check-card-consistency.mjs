@@ -38,10 +38,19 @@
 // Zero dependencies; Node 20+ (dynamic import).
 
 import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// "content/products.ts:42" for the first line of `file` containing `needle` (just the path when
+// the needle is not found). Findings carry this so a reader -- or refresh-metrics.mjs's "held"
+// report -- can jump to the copy that contradicts a metric.
+function locate(root, file, needle) {
+  const rel = relative(root, file).replace(/\\/g, "/");
+  const idx = readFileSync(file, "utf8").replace(/\r\n/g, "\n").split("\n").findIndex((l) => l.includes(needle));
+  return idx >= 0 ? `${rel}:${idx + 1}` : rel;
+}
 
 // Paths are derived from a root so evaluateConsistency() can be pointed at a fixture tree (the
 // refresh-metrics hold logic and its smoketest reuse this exact logic, not a copy of it).
@@ -199,6 +208,7 @@ async function loadCaseStudies(paths) {
     const mod = await import(fileUrl);
     const study = mod[exportName];
     bySlug.set(study.slug ?? fileName, {
+      file: join(paths.caseStudiesDir, `${fileName}.ts`),
       study,
       claims: collectClaims(study),
       fullText: fullCaseStudyText(study),
@@ -309,6 +319,8 @@ export async function evaluateConsistency({ metrics, root = ROOT }) {
         check: "A",
         id,
         status: "DRIFT",
+        metricIds: [id],
+        where: locate(root, cs.file, `"${id}"`),
         detail: `metrics.json value "${entry.value}" has token(s) [${missing.join(", ")}] not found in ${slug}.ts's own "${id}" row (text: "${claim.text}")`,
       });
     }
@@ -353,6 +365,8 @@ export async function evaluateConsistency({ metrics, root = ROOT }) {
         check: "B",
         id: p.slug,
         status: "DRIFT",
+        metricIds: [p.metricId, ...(metricEntry.baseline_ref ? [metricEntry.baseline_ref] : [])],
+        where: locate(root, paths.products, `slug: "${p.slug}"`),
         detail: `products.ts "${p.slug}"'s figure has token(s) [${missing.join(", ")}] not found in its own metric "${p.metricId}"'s value ("${metricEntry.value}") — content/types.ts's ProductFigure comment requires these to match`,
       });
     }
@@ -373,6 +387,8 @@ export async function evaluateConsistency({ metrics, root = ROOT }) {
         check: "C",
         id: p.slug,
         status: "DRIFT",
+        metricIds: [], // tagline vs case-study prose: both are hand-written, no metric involved
+        where: locate(root, paths.products, `slug: "${p.slug}"`),
         detail: `products.ts "${p.slug}"'s tagline ("${p.tagline}") has token(s) [${missing.join(", ")}] not found anywhere in its own case-study body`,
       });
     }
