@@ -13,10 +13,10 @@ export const tracegauge: CaseStudy = {
   slug: "tracegauge",
   verifiedAt: "2026-10-10", // issue #123 -- re-checked against source 2026-10-10 (date bump only; no numbers or wording changed)
   title: "tracegauge",
-  dek: "A local, three-axis scorer that replaces \"this agent felt efficient\" with a measurement, built by testing four candidate waste heuristics for agreement between two LLM labelers, and rebuilding the architecture around the one that survived.",
+  dek: "A local, three-axis scorer for Claude Code sessions, built by testing four candidate waste heuristics for agreement between two LLM labelers, and rebuilding the architecture around the one that survived.",
   depth: "full",
   problem: [
-    "Developers using Claude Code (or similar coding agents) have no real visibility into whether a given session used tokens well or burned through them on repeated failed attempts, redundant reads, or a wandering plan. Efficiency claims about coding agents are almost always anecdotal, \"it felt fast\" or \"it felt wasteful\", rather than measured against anything.",
+    "Developers using Claude Code want to see where a session's tokens and dollars went, and which retries were pure waste.",
     "tracegauge scores a finished session's token economy, trajectory quality (was the sequence of steps purposeful), and deterministic waste, and does it against the developer's own historical baseline rather than an arbitrary universal number, entirely locally, with no data leaving the machine unless the developer explicitly opts in.",
   ],
   approach: [
