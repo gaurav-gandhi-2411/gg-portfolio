@@ -16,7 +16,7 @@ export const tracegauge: CaseStudy = {
   dek: "A local, three-axis scorer for Claude Code sessions, built by testing four candidate waste heuristics for agreement between two LLM labelers, and rebuilding the architecture around the one that survived.",
   depth: "full",
   problem: [
-    "Developers using Claude Code want to see where a session's tokens and dollars went, and which retries were pure waste.",
+    "tracegauge reads a developer's Claude Code session transcripts on their own machine and shows where the tokens and dollars went and which retries were pure waste.",
     "tracegauge scores a finished session's token economy, trajectory quality (was the sequence of steps purposeful), and deterministic waste, and does it against the developer's own historical baseline rather than an arbitrary universal number, entirely locally, with no data leaving the machine unless the developer explicitly opts in.",
   ],
   approach: [
