@@ -42,10 +42,17 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const METRICS_PATH = join(ROOT, "content", "metrics.json");
-const PRODUCTS_PATH = join(ROOT, "content", "products.ts");
-const CASE_STUDIES_INDEX_PATH = join(ROOT, "content", "case-studies", "index.ts");
-const CASE_STUDIES_DIR = join(ROOT, "content", "case-studies");
+
+// Paths are derived from a root so evaluateConsistency() can be pointed at a fixture tree (the
+// refresh-metrics hold logic and its smoketest reuse this exact logic, not a copy of it).
+function pathsFor(root) {
+  return {
+    metrics: join(root, "content", "metrics.json"),
+    products: join(root, "content", "products.ts"),
+    caseStudiesIndex: join(root, "content", "case-studies", "index.ts"),
+    caseStudiesDir: join(root, "content", "case-studies"),
+  };
+}
 
 // metrics.json IDs are prefixed with a short slug that doesn't always match
 // content/products.ts's own `slug` field 1:1 (e.g. "mmfr:recall10" vs. the
@@ -110,13 +117,13 @@ function tokensFoundIn(tokens, haystack) {
 // braces, or a trailing comment would drop a case study from the set without
 // a word. The directory listing is the independent second reading -- it knows
 // nothing about import syntax -- and the two have to name the same files.
-function discoverCaseStudyModules() {
-  const indexSrc = readFileSync(CASE_STUDIES_INDEX_PATH, "utf8");
+function discoverCaseStudyModules(paths) {
+  const indexSrc = readFileSync(paths.caseStudiesIndex, "utf8");
   const imported = [...indexSrc.matchAll(/import \{ (\w+) \} from "\.\/([\w-]+)";/g)].map(
     ([, exportName, fileName]) => ({ exportName, fileName })
   );
 
-  const onDisk = readdirSync(CASE_STUDIES_DIR)
+  const onDisk = readdirSync(paths.caseStudiesDir)
     .filter((f) => f.endsWith(".ts") && f !== "index.ts")
     .map((f) => f.slice(0, -3));
   const importedNames = new Set(imported.map((m) => m.fileName));
@@ -125,7 +132,7 @@ function discoverCaseStudyModules() {
 
   if (missed.length > 0 || phantom.length > 0) {
     const lines = [
-      `PARSE_ERROR in ${CASE_STUDIES_INDEX_PATH}: import parsing and the directory disagree.`,
+      `PARSE_ERROR in ${paths.caseStudiesIndex}: import parsing and the directory disagree.`,
       `  ${onDisk.length} case-study file(s) on disk, ${imported.length} matched by import parsing`,
     ];
     if (missed.length > 0) {
@@ -184,11 +191,11 @@ function fullCaseStudyText(study) {
   return parts.join(" \n ");
 }
 
-async function loadCaseStudies() {
-  const modules = discoverCaseStudyModules();
+async function loadCaseStudies(paths) {
+  const modules = discoverCaseStudyModules(paths);
   const bySlug = new Map(); // slug -> { study, claims, fullText }
   for (const { exportName, fileName } of modules) {
-    const fileUrl = pathToFileURL(join(CASE_STUDIES_DIR, `${fileName}.ts`)).href;
+    const fileUrl = pathToFileURL(join(paths.caseStudiesDir, `${fileName}.ts`)).href;
     const mod = await import(fileUrl);
     const study = mod[exportName];
     bySlug.set(study.slug ?? fileName, {
@@ -200,7 +207,7 @@ async function loadCaseStudies() {
   return bySlug;
 }
 
-async function loadProducts() {
+async function loadProducts(paths) {
   // products.ts imports refreshableMetric from "@/lib/metrics", which in turn
   // imports content/metrics.json — a plain dynamic import of the .ts source
   // won't resolve the "@/" alias or transpile TS outside the Next build. This
@@ -222,7 +229,7 @@ async function loadProducts() {
   // that shares none of its assumptions: a flat scan for `slug:` anywhere in
   // the source, which does not care about indentation, brace placement, or
   // where one product ends and the next begins. The two have to agree.
-  const src = readFileSync(PRODUCTS_PATH, "utf8").replace(/\r\n/g, "\n");
+  const src = readFileSync(paths.products, "utf8").replace(/\r\n/g, "\n");
   const declaredSlugs = [...src.matchAll(/\bslug:\s*"([\w-]+)"/g)].map((m) => m[1]);
   const blocks = src.split(/\n  \{\n/).slice(1); // one string per product object literal
   const products = [];
@@ -252,7 +259,7 @@ async function loadProducts() {
   const lost = declaredSlugs.filter((s) => !parsed.has(s));
   if (lost.length > 0 || unparsed.length > 0) {
     const lines = [
-      `PARSE_ERROR in ${PRODUCTS_PATH}: the block split and a flat slug scan disagree.`,
+      `PARSE_ERROR in ${paths.products}: the block split and a flat slug scan disagree.`,
       `  flat scan found ${declaredSlugs.length} product slug(s), block parsing produced ${products.length}`,
     ];
     if (lost.length > 0) {
@@ -268,141 +275,161 @@ async function loadProducts() {
   return products;
 }
 
-const metricsStore = JSON.parse(readFileSync(METRICS_PATH, "utf8"));
-const metrics = metricsStore.metrics ?? {};
-const caseStudies = await loadCaseStudies();
-const products = await loadProducts();
+/**
+ * Runs checks A/B/C against `metrics` (the id -> entry map) and the products/case-study sources
+ * under `root`. It never reads content/metrics.json itself, so a caller can evaluate a CANDIDATE
+ * store before it is written. Throws on PARSE_ERROR (a structure the parsers can no longer read)
+ * -- callers must treat a throw as "could not verify", never as a pass.
+ */
+export async function evaluateConsistency({ metrics, root = ROOT }) {
+  const paths = pathsFor(root);
+  const caseStudies = await loadCaseStudies(paths);
+  const products = await loadProducts(paths);
 
-const findings = []; // { check: "A"|"B"|"C", id, detail }
+  const findings = []; // { check: "A"|"B"|"C", id, detail }
 
-// --- Check A: metrics.json entry vs. the case-study claim sharing its sourceRef ---
-for (const [id, entry] of Object.entries(metrics)) {
-  const [prefix] = id.split(":");
-  const slug = resolveSlug(prefix);
-  const cs = caseStudies.get(slug);
-  if (!cs) {
-    findings.push({ check: "A", id, status: "NO_SLUG_MAPPING", detail: `metric prefix "${prefix}" -> slug "${slug}" has no case-study module` });
-    continue;
+  // --- Check A: metrics.json entry vs. the case-study claim sharing its sourceRef ---
+  for (const [id, entry] of Object.entries(metrics)) {
+    const [prefix] = id.split(":");
+    const slug = resolveSlug(prefix);
+    const cs = caseStudies.get(slug);
+    if (!cs) {
+      findings.push({ check: "A", id, status: "NO_SLUG_MAPPING", detail: `metric prefix "${prefix}" -> slug "${slug}" has no case-study module` });
+      continue;
+    }
+    const claim = cs.claims.find((c) => c.sourceRef === id);
+    if (!claim) {
+      findings.push({ check: "A", id, status: "SKIPPED", detail: `no results/decisions/diagram row in ${slug}.ts cites sourceRef "${id}" — nothing to compare against` });
+      continue;
+    }
+    const tokens = extractTokens(entry.value);
+    const missing = tokensFoundIn(tokens, claim.text);
+    if (missing.length > 0) {
+      findings.push({
+        check: "A",
+        id,
+        status: "DRIFT",
+        detail: `metrics.json value "${entry.value}" has token(s) [${missing.join(", ")}] not found in ${slug}.ts's own "${id}" row (text: "${claim.text}")`,
+      });
+    }
   }
-  const claim = cs.claims.find((c) => c.sourceRef === id);
-  if (!claim) {
-    findings.push({ check: "A", id, status: "SKIPPED", detail: `no results/decisions/diagram row in ${slug}.ts cites sourceRef "${id}" — nothing to compare against` });
-    continue;
+
+  // --- Check B: products.ts figure vs. its own product's metric ---
+  for (const p of products) {
+    if (!p.figureRaw || !p.metricId) continue;
+    const metricEntry = metrics[p.metricId];
+    if (!metricEntry) {
+      findings.push({ check: "B", id: p.slug, status: "MISSING_METRIC", detail: `products.ts "${p.slug}" references metric "${p.metricId}" which has no metrics.json entry` });
+      continue;
+    }
+    const figureTokens = extractTokens(p.figureRaw);
+    // A dumbbell figure shows a before/after pair, so its `from` value is the
+    // BASELINE — and since 2026-08-13 baselines live in their own
+    // `<id>-baseline` entry rather than being packed into the primary metric's
+    // value string. That split exists because a value holding two numbers
+    // cannot be anchored to a single source line (see
+    // check-metric-freshness.mjs's cited-line layer). Without this, the two
+    // checks pull in opposite directions: one demands both numbers in one
+    // value, the other demands one number per value.
+    //
+    // The link is DECLARED by the primary entry's `baseline_ref`, not inferred
+    // from key naming. The first version of this guessed `<id>-baseline`, which
+    // silently failed for warmer:hinglish-fix — whose baseline is
+    // `warmer:hinglish-baseline`, not `warmer:hinglish-fix-baseline`. Deriving a
+    // relationship from a naming convention only works until a key doesn't
+    // follow it, and then it fails as a confusing false positive rather than as
+    // a missing link.
+    //
+    // Scoped narrowly on purpose: only the ONE entry this metric names, never an
+    // arbitrary other, so a figure still cannot quote a number no declared
+    // sibling backs.
+    const baselineEntry = metricEntry.baseline_ref ? metrics[metricEntry.baseline_ref] : undefined;
+    const searchSpace = baselineEntry
+      ? `${metricEntry.value} ${baselineEntry.value}`
+      : metricEntry.value;
+    const missing = tokensFoundIn(figureTokens, searchSpace);
+    if (missing.length > 0) {
+      findings.push({
+        check: "B",
+        id: p.slug,
+        status: "DRIFT",
+        detail: `products.ts "${p.slug}"'s figure has token(s) [${missing.join(", ")}] not found in its own metric "${p.metricId}"'s value ("${metricEntry.value}") — content/types.ts's ProductFigure comment requires these to match`,
+      });
+    }
   }
-  const tokens = extractTokens(entry.value);
-  const missing = tokensFoundIn(tokens, claim.text);
-  if (missing.length > 0) {
-    findings.push({
-      check: "A",
-      id,
-      status: "DRIFT",
-      detail: `metrics.json value "${entry.value}" has token(s) [${missing.join(", ")}] not found in ${slug}.ts's own "${id}" row (text: "${claim.text}")`,
-    });
+
+  // --- Check C: products.ts tagline vs. its own case-study's full body ---
+  for (const p of products) {
+    if (!p.tagline) continue;
+    const cs = caseStudies.get(p.slug);
+    if (!cs) {
+      findings.push({ check: "C", id: p.slug, status: "NO_CASE_STUDY", detail: `products.ts slug "${p.slug}" has no matching case-study module` });
+      continue;
+    }
+    const tokens = extractTokens(p.tagline);
+    const missing = tokensFoundIn(tokens, cs.fullText);
+    if (missing.length > 0) {
+      findings.push({
+        check: "C",
+        id: p.slug,
+        status: "DRIFT",
+        detail: `products.ts "${p.slug}"'s tagline ("${p.tagline}") has token(s) [${missing.join(", ")}] not found anywhere in its own case-study body`,
+      });
+    }
   }
+
+  return { findings, products, caseStudies };
 }
 
-// --- Check B: products.ts figure vs. its own product's metric ---
-for (const p of products) {
-  if (!p.figureRaw || !p.metricId) continue;
-  const metricEntry = metrics[p.metricId];
-  if (!metricEntry) {
-    findings.push({ check: "B", id: p.slug, status: "MISSING_METRIC", detail: `products.ts "${p.slug}" references metric "${p.metricId}" which has no metrics.json entry` });
-    continue;
-  }
-  const figureTokens = extractTokens(p.figureRaw);
-  // A dumbbell figure shows a before/after pair, so its `from` value is the
-  // BASELINE — and since 2026-08-13 baselines live in their own
-  // `<id>-baseline` entry rather than being packed into the primary metric's
-  // value string. That split exists because a value holding two numbers
-  // cannot be anchored to a single source line (see
-  // check-metric-freshness.mjs's cited-line layer). Without this, the two
-  // checks pull in opposite directions: one demands both numbers in one
-  // value, the other demands one number per value.
-  //
-  // The link is DECLARED by the primary entry's `baseline_ref`, not inferred
-  // from key naming. The first version of this guessed `<id>-baseline`, which
-  // silently failed for warmer:hinglish-fix — whose baseline is
-  // `warmer:hinglish-baseline`, not `warmer:hinglish-fix-baseline`. Deriving a
-  // relationship from a naming convention only works until a key doesn't
-  // follow it, and then it fails as a confusing false positive rather than as
-  // a missing link.
-  //
-  // Scoped narrowly on purpose: only the ONE entry this metric names, never an
-  // arbitrary other, so a figure still cannot quote a number no declared
-  // sibling backs.
-  const baselineEntry = metricEntry.baseline_ref ? metrics[metricEntry.baseline_ref] : undefined;
-  const searchSpace = baselineEntry
-    ? `${metricEntry.value} ${baselineEntry.value}`
-    : metricEntry.value;
-  const missing = tokensFoundIn(figureTokens, searchSpace);
-  if (missing.length > 0) {
-    findings.push({
-      check: "B",
-      id: p.slug,
-      status: "DRIFT",
-      detail: `products.ts "${p.slug}"'s figure has token(s) [${missing.join(", ")}] not found in its own metric "${p.metricId}"'s value ("${metricEntry.value}") — content/types.ts's ProductFigure comment requires these to match`,
-    });
-  }
-}
+async function main() {
+  const metricsStore = JSON.parse(readFileSync(pathsFor(ROOT).metrics, "utf8"));
+  const metrics = metricsStore.metrics ?? {};
+  const { findings, products, caseStudies } = await evaluateConsistency({ metrics });
 
-// --- Check C: products.ts tagline vs. its own case-study's full body ---
-for (const p of products) {
-  if (!p.tagline) continue;
-  const cs = caseStudies.get(p.slug);
-  if (!cs) {
-    findings.push({ check: "C", id: p.slug, status: "NO_CASE_STUDY", detail: `products.ts slug "${p.slug}" has no matching case-study module` });
-    continue;
-  }
-  const tokens = extractTokens(p.tagline);
-  const missing = tokensFoundIn(tokens, cs.fullText);
-  if (missing.length > 0) {
-    findings.push({
-      check: "C",
-      id: p.slug,
-      status: "DRIFT",
-      detail: `products.ts "${p.slug}"'s tagline ("${p.tagline}") has token(s) [${missing.join(", ")}] not found anywhere in its own case-study body`,
-    });
-  }
-}
+  const drift = findings.filter((f) => f.status === "DRIFT");
+  const other = findings.filter((f) => f.status !== "DRIFT" && f.status !== "SKIPPED");
+  // SKIPPED was previously excluded from `other` too, so it printed NOWHERE. A
+  // SKIPPED entry means Check A compared nothing for that metric — real
+  // non-coverage, reported as silence, which is indistinguishable from a clean
+  // pass. Four metrics were invisible this way, two of them introduced by the
+  // 2026-08-13 citation splits and never noticed because the output looked
+  // green. Listed separately from `other` because these are usually legitimate
+  // (a metric that no case-study row happens to cite), but "usually legitimate"
+  // is a judgement a reader should get to make.
+  const uncovered = findings.filter((f) => f.status === "SKIPPED");
 
-const drift = findings.filter((f) => f.status === "DRIFT");
-const other = findings.filter((f) => f.status !== "DRIFT" && f.status !== "SKIPPED");
-// SKIPPED was previously excluded from `other` too, so it printed NOWHERE. A
-// SKIPPED entry means Check A compared nothing for that metric — real
-// non-coverage, reported as silence, which is indistinguishable from a clean
-// pass. Four metrics were invisible this way, two of them introduced by the
-// 2026-08-13 citation splits and never noticed because the output looked
-// green. Listed separately from `other` because these are usually legitimate
-// (a metric that no case-study row happens to cite), but "usually legitimate"
-// is a judgement a reader should get to make.
-const uncovered = findings.filter((f) => f.status === "SKIPPED");
-
-console.log(`check-card-consistency: ${Object.keys(metrics).length} metrics, ${products.length} products, ${caseStudies.size} case studies checked.`);
-console.log(
-  `  Coverage: ${products.length} products agreed with a flat slug scan of the same file, ` +
-    `${caseStudies.size} case studies agreed with the directory listing.`
-);
-console.log(`  Check A (metrics.json vs. same-sourceRef case-study row): ${findings.filter((f) => f.check === "A" && f.status === "DRIFT").length} drift`);
-console.log(`  Check B (products.ts figure vs. its own metric):          ${findings.filter((f) => f.check === "B" && f.status === "DRIFT").length} drift`);
-console.log(`  Check C (products.ts tagline vs. its own case study):     ${findings.filter((f) => f.check === "C" && f.status === "DRIFT").length} drift`);
-
-if (other.length > 0) {
-  console.log(`\nConfig/structure issues (${other.length}) — not drift, but worth a look:`);
-  for (const f of other) console.log(`  [${f.check}] ${f.id}: ${f.status} — ${f.detail}`);
-}
-
-if (uncovered.length > 0) {
+  console.log(`check-card-consistency: ${Object.keys(metrics).length} metrics, ${products.length} products, ${caseStudies.size} case studies checked.`);
   console.log(
-    `\nNot covered by Check A (${uncovered.length}) — no case-study row cites these, so nothing was compared:`
+    `  Coverage: ${products.length} products agreed with a flat slug scan of the same file, ` +
+      `${caseStudies.size} case studies agreed with the directory listing.`
   );
-  for (const f of uncovered) console.log(`  [${f.check}] ${f.id}: ${f.detail}`);
+  console.log(`  Check A (metrics.json vs. same-sourceRef case-study row): ${findings.filter((f) => f.check === "A" && f.status === "DRIFT").length} drift`);
+  console.log(`  Check B (products.ts figure vs. its own metric):          ${findings.filter((f) => f.check === "B" && f.status === "DRIFT").length} drift`);
+  console.log(`  Check C (products.ts tagline vs. its own case study):     ${findings.filter((f) => f.check === "C" && f.status === "DRIFT").length} drift`);
+
+  if (other.length > 0) {
+    console.log(`\nConfig/structure issues (${other.length}) — not drift, but worth a look:`);
+    for (const f of other) console.log(`  [${f.check}] ${f.id}: ${f.status} — ${f.detail}`);
+  }
+
+  if (uncovered.length > 0) {
+    console.log(
+      `\nNot covered by Check A (${uncovered.length}) — no case-study row cites these, so nothing was compared:`
+    );
+    for (const f of uncovered) console.log(`  [${f.check}] ${f.id}: ${f.detail}`);
+  }
+
+  if (drift.length > 0) {
+    console.log(`\nFAIL — ${drift.length} same-project internal contradiction(s):\n`);
+    for (const f of drift) console.log(`  [${f.check}] ${f.id}: ${f.detail}`);
+    console.log("");
+    process.exit(1);
+  }
+
+  console.log("\nOK — no same-project card/manifest/case-study contradictions found.");
 }
 
-if (drift.length > 0) {
-  console.log(`\nFAIL — ${drift.length} same-project internal contradiction(s):\n`);
-  for (const f of drift) console.log(`  [${f.check}] ${f.id}: ${f.detail}`);
-  console.log("");
-  process.exit(1);
+// Run as a CLI only when invoked directly; importing (refresh-metrics.mjs) must not run the check.
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  await main();
 }
-
-console.log("\nOK — no same-project card/manifest/case-study contradictions found.");
