@@ -110,7 +110,7 @@ export const shelfsense: CaseStudy = {
     sourceRef: "shelfsense:val-divergence",
   },
   closing: [
-    "If you're choosing between models based on a validation split, confirm the validation window and the real evaluation window are actually statistically exchangeable before you trust it. Here, validation scores flipped the verdict on four later variants.",
+    "If you're choosing between models based on a validation split, confirm the validation window and the real evaluation window are actually statistically exchangeable before you trust it. Here, validation scores flipped the verdict on four later submissions.",
   ],
   links: [
     { label: "Source on GitHub", href: "https://github.com/gaurav-gandhi-2411/shelfsense-m5" },
