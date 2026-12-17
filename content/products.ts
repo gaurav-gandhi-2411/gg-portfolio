@@ -157,7 +157,7 @@ export const products: Product[] = [
     slug: "reclaim",
     name: "Reclaim",
     tagline:
-      "Cleans up disk space on Windows and shows you exactly what it will remove before it removes anything, so a safe cleanup stays safe.",
+      "Cleans up disk space on Windows and shows you what it found, and why it is safe, before it cleans, except for a one-click clean of rebuildable caches and an optional weekly one that is off until you turn it on.",
     liveUrl: "https://github.com/gaurav-gandhi-2411/reclaim/releases/latest",
     repoUrl: "https://github.com/gaurav-gandhi-2411/reclaim",
     categories: ["tooling", "vision", "retrieval"],
