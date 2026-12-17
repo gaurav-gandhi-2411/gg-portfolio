@@ -181,6 +181,14 @@
   line-height: 1.4;
 }
 
+/* MetricProvenance's trigger button carries -my-2.5 so its min-h-11 tap
+ * padding doesn't add height to a one-line value. A wrapped prose value is
+ * taller than 44px, so there is no padding to cancel: the negative bottom
+ * margin just pulls the label up under the last line. Prose values opt out. */
+.case-chip-value[data-format="prose"] button {
+  margin-block: 0;
+}
+
 .case-chip-label {
   color: var(--muted-foreground);
   font-size: 0.8125rem;
