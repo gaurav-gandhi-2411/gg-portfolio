@@ -27,22 +27,6 @@ export interface WarmupConfig {
 }
 
 export const warmupConfigs: Record<string, WarmupConfig> = {
-  aetherart: {
-    slug: "aetherart",
-    name: "AetherArt",
-    // Custom domain mapped 2026-08-11 (Cloud Run Domain Mappings API, CNAME
-    // aetherart -> ghs.googlehosted.com. in samidhareviews.xyz's Namecheap
-    // DNS), verified with a valid Google Trust Services cert
-    // (ssl_verify_result=0) before flipping off the raw Cloud Run URL, which
-    // leaked the GCP project number.
-    healthUrl: "https://aetherart.samidhareviews.xyz/",
-    destinationUrl: "https://aetherart.samidhareviews.xyz/",
-    repoUrl: "https://github.com/gaurav-gandhi-2411/AetherArt",
-    expectedWakeSeconds: 23,
-    gpuBacked: true,
-    sourceNote:
-      "Checked 2026-08-11: 22.8s cold (confirmed genuinely idle via Cloud Logging, no prior request in the preceding 40 minutes), 0.43s warm repeat.",
-  },
   "style-maitri": {
     slug: "style-maitri",
     name: "Style Maitri",
