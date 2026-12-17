@@ -74,7 +74,7 @@ export const reviewiq: CaseStudy = {
     },
     {
       label: "Honest caveat: held-out exposure",
-      value: "36 of the 106 held-out reviews had been seen during prompt development, so the held-out figure, 79.6% [76.2%, 82.8%] on the 70 unseen reviews where the judge panel agreed, excludes them",
+      value: "36 of the 106 held-out reviews had been seen during prompt development, so the held-out figure, 79.6% [76.2%, 82.8%] on the 70 unseen reviews where the judge panel agreed, excludes them; review-iq's README notes overall accuracy is probably lower than this figure, since the hardest field-pairs (no judge consensus) are unscored",
       detail: "the exposed reviews scored 80.6%, a +1.0 pp difference (95% CI -4.4 to +6.2): no benefit is detectable at this sample size, which is absence of evidence, not proof of none (review-iq ADR 0032)",
       sourceRef: "reviewiq:heldout-exposure",
       format: "prose",
