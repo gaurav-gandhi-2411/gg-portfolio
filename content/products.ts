@@ -69,7 +69,7 @@ export const products: Product[] = [
     slug: "multimodal-fashion-recommender",
     name: "Multimodal Fashion Recommender",
     tagline:
-      "Recommends clothing from a photo of an outfit or a sentence describing one, and finds the same things either way.",
+      "Recommends clothing from a shopper's purchase history, and finds more like any item, using both how it looks and what it is.",
     liveUrl: "https://huggingface.co/spaces/gauravgandhi2411/multimodal-fashion-recommender",
     repoUrl: "https://github.com/gaurav-gandhi-2411/multimodal-fashion-recommender",
     categories: ["vision", "retrieval"],
@@ -96,7 +96,7 @@ export const products: Product[] = [
     slug: "shelfsense",
     name: "ShelfSense",
     tagline:
-      "Forecasts retail demand 28 days out across all 30,490 Walmart product and store lines, so a buyer knows what to order.",
+      "Forecasts retail demand 28 days out across all 30,490 Walmart product and store lines.",
     repoUrl: "https://github.com/gaurav-gandhi-2411/shelfsense-m5",
     categories: ["forecasting", "evals-research"],
     techChips: ["LightGBM", "Dagster", "M5 dataset"],
@@ -157,7 +157,7 @@ export const products: Product[] = [
     slug: "reclaim",
     name: "Reclaim",
     tagline:
-      "Cleans up disk space on Windows and shows you exactly what it will remove before it removes anything, so a safe cleanup stays safe.",
+      "Cleans up disk space on Windows and shows you why each item is safe before it cleans; only a fixed list of rebuildable caches is cleaned without a review.",
     liveUrl: "https://github.com/gaurav-gandhi-2411/reclaim/releases/latest",
     repoUrl: "https://github.com/gaurav-gandhi-2411/reclaim",
     categories: ["tooling", "vision", "retrieval"],
@@ -193,7 +193,7 @@ export const products: Product[] = [
     slug: "dealhunter",
     name: "DealHunter",
     tagline:
-      "Describe a trip in a sentence and get two genuinely different itineraries, put together by a team of agents, instead of a page of near-identical flights.",
+      "Describe a trip in a sentence and get two itineraries, one picked for price and one for experience, put together by a team of agents.",
     // Backend (agentic-travel-booking-api-prod) runs min-instances=0 with no
     // keep-warm traffic; measured cold start 19.4s (content/warmup.ts).
     // Routed through the warming bridge instead of straight to the frontend.
@@ -251,7 +251,7 @@ export const products: Product[] = [
       note: "owner decision to stop running it; the 2026-11-01 health checks found backend and frontend down",
     },
     repoUrl: "https://github.com/gaurav-gandhi-2411/expense-tracker",
-    categories: ["retrieval", "forecasting", "llm-agents"],
+    categories: ["forecasting"],
     techChips: ["Groq", "Prophet", "IsolationForest"],
     metric: refreshableMetric("expense-tracker:tests"),
   },
