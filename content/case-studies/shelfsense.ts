@@ -6,7 +6,7 @@ export const shelfsense: CaseStudy = {
   slug: "shelfsense",
   verifiedAt: "2026-10-10", // issue #123 -- re-checked against source 2026-10-10 (date bump only; no numbers or wording changed)
   title: "ShelfSense",
-  dek: "Demand forecasting for 30,490 retail item×store series, 36% lower private-leaderboard WRMSSE than the seasonal-naive baseline, reached partly by catching an evaluation harness that had been silently flipping which models actually won.",
+  dek: "Demand forecasting for 30,490 retail item×store series, 36% lower private-leaderboard WRMSSE than the seasonal-naive baseline. Separately, it caught an evaluation harness whose validation scores had flipped the verdict on four later submissions: three new variants and one ensemble.",
   depth: "full",
   problem: [
     "Retailers need to forecast how much of each item each store will sell, every day, for thousands of item×store combinations at once, get it wrong and you either run out of stock or waste money on inventory that doesn't move. ShelfSense is a portfolio project built on Kaggle's M5 Forecasting Accuracy competition (the Walmart demand-forecasting dataset), demonstrating production-grade forecasting engineering rather than a one-off notebook.",
@@ -96,7 +96,7 @@ export const shelfsense: CaseStudy = {
     {
       label: "Honest ceiling",
       value: "competition winner: 0.520 · this repo's realistic ceiling without GPU compute: 0.53–0.55",
-      detail: "111 unit tests, 60%+ coverage; SARIMA was abandoned after its parallel worker processes were killed (most likely out of memory) at series 442 of 1,000, three hours in",
+      detail: "over 100 unit tests, 60%+ coverage; SARIMA was abandoned after its parallel worker processes were killed (most likely out of memory) at series 442 of 1,000, three hours in",
       sourceRef: "shelfsense:val-divergence",
     },
   ],
@@ -110,7 +110,7 @@ export const shelfsense: CaseStudy = {
     sourceRef: "shelfsense:val-divergence",
   },
   closing: [
-    "If you're choosing between models based on a validation split, this is the check worth running before you trust it: confirm the validation window and the real evaluation window are actually statistically exchangeable, because a harness that silently disagrees with itself is worse than no harness at all.",
+    "If you're choosing between models based on a validation split, this is the check worth running before you trust it: confirm the validation window and the real evaluation window are actually statistically exchangeable. A harness that can flip verdicts is worth checking before you trust it.",
   ],
   links: [
     { label: "Source on GitHub", href: "https://github.com/gaurav-gandhi-2411/shelfsense-m5" },
