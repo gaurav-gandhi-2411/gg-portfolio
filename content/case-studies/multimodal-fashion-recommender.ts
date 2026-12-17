@@ -75,8 +75,8 @@ export const mmfr: CaseStudy = {
       sourceRef: "mmfr:collapse-fix",
     },
     {
-      title: "FAISS, not a managed vector database, for up to 4 brands, a written trade-off, not an oversight",
-      body: "For a handful of brands, a plain FAISS index that lives in local process memory needs zero extra infrastructure and behaves identically in development and production. An architecture decision record spells out the math on when that stops being true and lays out a 4-phase migration path (today's single shared process, then lazy-loading with an LRU cache, then a real vector database, Qdrant, then per-brand service instances) for when it does. The ADR scoped this to up to 4 brands; the live deployment has since grown to five (four Indian brands plus the H&M sandbox), one past that scope.",
+      title: "FAISS, not a managed vector database, for a handful of brands, a written trade-off, not an oversight",
+      body: "At that scale, a plain FAISS index that lives in local process memory needs zero extra infrastructure and behaves identically in development and production. An architecture decision record spells out the math on when that stops being true and lays out a 4-phase migration path (today's single shared process, then lazy-loading with an LRU cache, then a real vector database, Qdrant, then per-brand service instances) for when it does. The ADR scoped this to up to 4 brands; the last successful deploy (2026-07-11) enabled five (four Indian brands plus the H&M sandbox), one past that scope.",
       sourceRef: "mmfr:faiss-adr",
     },
     {
@@ -107,9 +107,9 @@ export const mmfr: CaseStudy = {
       sourceRef: "mmfr:ndcg",
     },
     {
-      label: "Serving cost",
+      label: "Serving cost (estimate)",
       value: "~$0.001–$0.004 per 1,000 recommendations",
-      detail: "with a warm explanation cache",
+      detail: "computed in COST.md from the June 2026 Groq llama-3.1-8b-instant list price, assuming a warm explanation cache with 70-90% hits; no measured cache-hit rate is recorded in the repo",
       sourceRef: "mmfr:cost",
     },
     {
@@ -131,7 +131,7 @@ export const mmfr: CaseStudy = {
     title: "Diagnosed a full representation collapse to a specific warmup-schedule fix, then wrote the scaling ADR that says exactly where this architecture stops working",
     body: [
       "Training with the early-run recipe, temperature 0.07, learning rate 1e-3, no warmup, produced a suspiciously clean-looking loss curve and a completely useless model: every item and user embedding had converged to the same point in the 256-dimensional space. Nothing had been learned; the loss function had just found the cheapest way to look small.",
-      "The fix came from empirical iteration rather than a known formula: raising the temperature to 0.1, dropping the learning rate to 3e-4, and, the change that mattered most, adding a 500-step warmup before the learning rate reached its full value. Without warmup, the MLP layers saturated in the first 500 steps, before the Transformer had learned any sequence structure; warming the learning rate up gives the Transformer that time.",
+      "The fix was raising the temperature to 0.1, dropping the learning rate to 3e-4, and, the change that mattered most, adding a 500-step warmup before the learning rate reached its full value. Without warmup, the MLP layers saturated in the first 500 steps, before the Transformer had learned any sequence structure; warming the learning rate up gives the Transformer that time.",
       {
         text: "Once the model worked, a second question came up: how many brands can one shared FAISS process actually hold? An architecture decision record ran the numbers rather than guessing: three real brand catalogues fit comfortably in roughly 250–400MB, but H&M's full 2-million-row transaction history would push the 4GiB Cloud Run instance over budget, and including it was estimated to need a tight 8GiB. So H&M was kept out of live serving behind a BRANDS_ENABLED flag. It now runs as a public sandbox brand that loads only its training-split history. The ADR also lays out a 4-phase migration path, lazy-loading with an LRU cache, then a real vector database like Qdrant, then per-brand service instances, for when the catalogue count grows past what one process can hold.",
         // This paragraph is a topic shift (FAISS scaling budget, not the
