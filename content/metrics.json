@@ -36,7 +36,7 @@
     },
     "style-maitri:catalogue-size": {
       "label": "Cross-store catalogue",
-      "value": "88,947 items across 38 indexed stores",
+      "value": "88,947 items/38 indexed stores",
       "repo": "gaurav-gandhi-2411/agentic-shopping-assistant",
       "source_file": "README.md",
       "source_line": 46,

@@ -112,7 +112,9 @@ export const styleMaitri: CaseStudy = {
     {
       label: "Cross-store catalogue",
       headline: true,
-      value: "88,947 items across 38 indexed stores",
+      value: "88,947 items/38 indexed stores",
+      detail:
+        "searchable items in the served index as of 2026-12-05 (89,407 indexed, 460 excluded as non-fashion); 38 is the indexed-store count, per-store eligible counts were not measured",
       sourceRef: "style-maitri:catalogue-size",
     },
     {
