@@ -27,22 +27,6 @@ export interface WarmupConfig {
 }
 
 export const warmupConfigs: Record<string, WarmupConfig> = {
-  aetherart: {
-    slug: "aetherart",
-    name: "AetherArt",
-    // Custom domain mapped 2026-08-11 (Cloud Run Domain Mappings API, CNAME
-    // aetherart -> ghs.googlehosted.com. in samidhareviews.xyz's Namecheap
-    // DNS), verified with a valid Google Trust Services cert
-    // (ssl_verify_result=0) before flipping off the raw Cloud Run URL, which
-    // leaked the GCP project number.
-    healthUrl: "https://aetherart.samidhareviews.xyz/",
-    destinationUrl: "https://aetherart.samidhareviews.xyz/",
-    repoUrl: "https://github.com/gaurav-gandhi-2411/AetherArt",
-    expectedWakeSeconds: 23,
-    gpuBacked: true,
-    sourceNote:
-      "Checked 2026-08-11: 22.8s cold (confirmed genuinely idle via Cloud Logging, no prior request in the preceding 40 minutes), 0.43s warm repeat.",
-  },
   "style-maitri": {
     slug: "style-maitri",
     name: "Style Maitri",
@@ -56,7 +40,10 @@ export const warmupConfigs: Record<string, WarmupConfig> = {
     // expectedWakeSeconds/sourceNote below are carried over from the pre-migration
     // deployment (same container image) and have NOT been re-measured against this
     // URL -- flagged, not silently presented as current.
-    healthUrl: "https://asa-stylist-api-631709154646.asia-south1.run.app/",
+    // 2026-12-17: `/` returned 404, which the live-link check cannot tell apart from a deleted
+    // service (a removed Cloud Run service also 404s, at the GFE). /readyz is the service's
+    // readiness endpoint (200 measured). The bridge's no-cors poll works the same against it.
+    healthUrl: "https://asa-stylist-api-631709154646.asia-south1.run.app/readyz",
     destinationUrl: "https://stylemaitri.vercel.app",
     repoUrl: "https://github.com/gaurav-gandhi-2411/agentic-shopping-assistant",
     expectedWakeSeconds: 56,

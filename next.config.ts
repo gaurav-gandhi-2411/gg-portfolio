@@ -11,6 +11,12 @@ const withBundleAnalyzer = bundleAnalyzer({
 });
 
 const nextConfig: NextConfig = {
+  // AetherArt's demo was retired 2026-12-17 and its warming bridge removed
+  // (content/warmup.ts). content/resume-data.json still links
+  // /warmup/aetherart, so send it permanently to the case study instead of a 404.
+  async redirects() {
+    return [{ source: "/warmup/aetherart", destination: "/work/aetherart", permanent: true }];
+  },
   // /api/chat (lib/chatbot/embed.mjs) runs @huggingface/transformers, which on
   // Node.js dlopens onnxruntime-node's native binding via a template-literal
   // `require` path (`../bin/napi-v6/${process.platform}/${process.arch}/...`).
