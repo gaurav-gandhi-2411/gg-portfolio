@@ -16,6 +16,12 @@ import type { CaseStudy } from "../types";
 // stands. See provenance.md's wave 19 section for the full evidentiary chain, and
 // its "wave 19 correction, reasserted" note for a second, independent instance of
 // the same gitignored-report problem recurring on main.
+// 2026-12-17 (owner decision, GG): the catalogue figure moved from 52,494 / 8 stores
+// (a 2026-07-12 snapshot) to 88,947 items / 38 indexed stores, from
+// reports/served_index_2026-12-05.md:8-9 (master commit 0941e6c) and README.md:46
+// (master 3052a8e). Unlike the reverted 112,425/42 figure, this source IS committed.
+// The old 8-brand list is no longer asserted: the source README lists only Snitch,
+// Powerlook, Fashor and Virgio as live Shopify demo brands.
 export const styleMaitri: CaseStudy = {
   slug: "style-maitri",
   verifiedAt: "2026-10-10", // issue #123 -- re-checked against source 2026-10-10 (date bump only; no numbers or wording changed)
@@ -24,7 +30,7 @@ export const styleMaitri: CaseStudy = {
   depth: "full",
   problem: [
     "Indian D2C fashion brands want a conversational shopping assistant, something a shopper can chat with the way they'd ask a helpful store clerk, but grounded in their own real catalogue: their actual prices and sizes, never invented ones (the catalogue is a point-in-time snapshot, not a live stock feed). Style Maitri is built white-label so any brand can run it: one Docker container (a packaged, portable copy of the whole app) plus one YAML config file (a small settings file) per brand.",
-    "It's been demoed across 8 real Indian fashion catalogues: Snitch, Fashor, Virgio, Powerlook, Myntra, Flipkart, GlobalRepublic, and Libas, for 52,494 items in total. The core promise is that it can't hallucinate: it should never quote a price or describe a fabric that isn't actually in the catalogue it's serving.",
+    "It's been demoed on real Indian fashion catalogues, including Snitch, Fashor, Virgio, and Powerlook; the live product searches 88,947 items from 38 indexed stores (as of 2026-12-05). The core promise is that it can't hallucinate: it should never quote a price or describe a fabric that isn't actually in the catalogue it's serving.",
   ],
   approach: [
     "A shopper's message enters a LangGraph agent loop (a graph-shaped state machine that lets an LLM take one step at a time, pick a tool, act, decide the next step) with six tools: search, compare, filter, outfit-bundle, clarify, and respond. An LLM router (Groq's openai/gpt-oss-20b, the model the repo currently configures for it) reads the message and classifies intent to pick which tool runs next. Because an LLM's judgment can drift or loop, a plain code-level guard sits underneath it and forces a deterministic next step after search or compare complete, the agent physically cannot wander in circles forever.",
@@ -106,7 +112,7 @@ export const styleMaitri: CaseStudy = {
     {
       label: "Cross-store catalogue",
       headline: true,
-      value: "52,494 items across 8 stores",
+      value: "88,947 items across 38 indexed stores",
       sourceRef: "style-maitri:catalogue-size",
     },
     {
