@@ -43,6 +43,8 @@ export const evalDefectBench: CaseStudy = {
     {
       label: "Local LLM consensus (llama3.1:8b + gemma2:9b + qwen2.5:7b, majority vote)",
       value: "53.3% recall, 36.7% adjudicated FPR, 58.3% balanced accuracy, d-prime 0.42",
+      detail:
+        "one of the three models answered NO on all 60 items (Fleiss' kappa -0.128 across the three raters); the benchmark's methodology notes call this recall not comparable to the frontier judge's, since it reflects a majority vote dominated by two high-false-alarm raters, not genuine discrimination",
       sourceRef: "eval-defect-bench:llm-consensus",
       format: "prose",
     },
