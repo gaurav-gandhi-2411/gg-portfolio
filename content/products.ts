@@ -112,15 +112,15 @@ export const products: Product[] = [
     // ~$759/mo (see content/warmup.ts). Was routed through the warming bridge
     // instead of the raw Cloud Run URL; also dropped the GCP project number
     // that URL leaks.
-    // STATUS 2026-12-17: the demo is down (custom domain NXDOMAIN, GCP
-    // project billing disabled, Cloud Run URL 503), so liveUrl is removed
-    // and the card reads "Offline" (code stays linked). The bridge page
-    // itself still returns 200, which is why the Live Link Latency check
-    // never flagged it. See provenance.md's aetherart:status-2026-12-17.
-    offline: {
-      checkedAt: "2026-12-17",
-      evidence:
-        "custom domain aetherart.samidhareviews.xyz NXDOMAIN; GCP project aetherart-prod-260814 billing disabled; Cloud Run URL returns 503",
+    // STATUS 2026-12-17: owner decision to retire the public demo (it was
+    // found down the same day: custom domain NXDOMAIN, GCP project billing
+    // disabled, Cloud Run URL 5xx). liveUrl is removed and the card reads
+    // "Archived" (code stays linked). The warming bridge was removed and
+    // /warmup/aetherart now redirects to the case study (next.config.ts).
+    // See provenance.md's aetherart:status-archived-2026-12-17.
+    archived: {
+      decidedAt: "2026-12-17",
+      note: "owner decision to retire the public demo; the 2026-12-17 health check had found it down (custom domain NXDOMAIN, GCP billing disabled, Cloud Run 5xx)",
     },
     repoUrl: "https://github.com/gaurav-gandhi-2411/AetherArt",
     categories: ["vision", "evals-research"],

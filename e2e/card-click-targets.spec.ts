@@ -38,7 +38,7 @@ test.describe("project card click target", () => {
     await expect(page).toHaveURL(/\/work\/aetherart$/);
   });
 
-  // AetherArt is offline (no Live link) since 2026-12-17, so this uses Style Maitri, which has both.
+  // AetherArt is archived (no Live link) since 2026-12-17, so this uses Style Maitri, which has both.
   test("Live and Source still navigate to their own targets, not the case study", async ({ page }) => {
     await page.goto("/projects");
     const card = page.locator('[data-slug="style-maitri"]');

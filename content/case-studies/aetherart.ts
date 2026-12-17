@@ -6,9 +6,10 @@ import hfDownloads from "../generated/hf-downloads.json" with { type: "json" };
 // reports/experiments/exp1_sdxl/results.json, reports/what_didnt_work.md,
 // docs/MODEL_VERDICT.md, docs/paper/measurement_defects.md) —
 // see provenance.md's AetherArt section (wave 12 and wave 17).
-// STATUS 2026-12-17: the public demo is down (custom domain NXDOMAIN, GCP
-// project billing disabled, Cloud Run URL 503), so no demo link ships and
-// the copy says offline; see provenance.md's aetherart:status-2026-12-17.
+// STATUS 2026-12-17: the public demo was retired by owner decision (it had
+// been found down: custom domain NXDOMAIN, GCP project billing disabled,
+// Cloud Run URL 5xx), so no demo link ships and the copy says retired; see
+// provenance.md's aetherart:status-archived-2026-12-17.
 export const aetherart: CaseStudy = {
   slug: "aetherart",
   verifiedAt: "2026-07-31", // wave 19 -- last re-checked against source this session
@@ -16,13 +17,13 @@ export const aetherart: CaseStudy = {
   dek: "A Ukiyo-e style SDXL model squeezed into an 8GB consumer GPU budget, ran the experiment that found the field's default quality metric is structurally blind to real changes, and revised its own headline finding downward once a stricter statistical bar was applied.",
   depth: "full",
   problem: [
-    "State-of-the-art image generators like Stable Diffusion XL (SDXL) are large (the SDXL base model alone is 6.6GB of weights, before adding a VAE or ControlNet), which makes them hard to run on a consumer laptop GPU. AetherArt fine-tunes SDXL into a Japanese ukiyo-e woodblock-print style and engineers the whole pipeline to run inside an 8GB VRAM budget; its public demo is currently offline (checked 2026-12-17).",
+    "State-of-the-art image generators like Stable Diffusion XL (SDXL) are large (the SDXL base model alone is 6.6GB of weights, before adding a VAE or ControlNet), which makes them hard to run on a consumer laptop GPU. AetherArt fine-tunes SDXL into a Japanese ukiyo-e woodblock-print style and engineers the whole pipeline to run inside an 8GB VRAM budget; its public demo was retired (owner decision, 2026-12-17), and the code and LoRA weights remain available.",
     "It's also a small research project in its own right: the field's default way of scoring whether a generated image is good, CLIP score, turns out to silently miss real quality changes in some situations, and AetherArt set out to measure exactly when that's true rather than assume it.",
   ],
   approach: [
     "The style comes from a LoRA adapter, a small ~45MB add-on file, not a full retrained model, trained on 80 ukiyo-e images from WikiArt in 4 hours 26 minutes on a rented GCP L4 GPU, for about $3.50. Adding the trigger word \"ukyowood\" to a prompt turns the style on.",
     "Fitting everything into 8GB of VRAM took three things working together: running the model at half precision (FP16, which halves memory use), swapping in a corrected VAE (the component that turns the model's internal representation back into a viewable image) because the stock SDXL VAE silently produces black or corrupted output in FP16, and an optional 4-bit quantization mode (NF4) for even tighter budgets. A separate Hyper-SD 8-step LoRA cuts generation from the usual 25-50 steps down to 8, for a fast demo mode.",
-    "Training checkpoints at 500, 1000, and 1500 steps were compared visually against four fixed prompts at seed 42, and the adapter's quality is measured with two scorers, HPSv2.1 and ImageReward, instead of the more common CLIP score, because the project's own experiments found CLIP score can be blind to real quality differences (more on that below). The demo was deployed on Cloud Run with an L4 GPU, with ControlNet for composition control (steering the layout of the generated image from a reference sketch or depth map) and an NSFW safety filter; it is offline as of 2026-12-17.",
+    "Training checkpoints at 500, 1000, and 1500 steps were compared visually against four fixed prompts at seed 42, and the adapter's quality is measured with two scorers, HPSv2.1 and ImageReward, instead of the more common CLIP score, because the project's own experiments found CLIP score can be blind to real quality differences (more on that below). The demo was deployed on Cloud Run with an L4 GPU, with ControlNet for composition control (steering the layout of the generated image from a reference sketch or depth map) and an NSFW safety filter; the public demo was retired by owner decision on 2026-12-17, and the code and LoRA weights remain available.",
   ],
   architecture: {
     intro:
