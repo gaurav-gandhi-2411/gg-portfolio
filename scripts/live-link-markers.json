@@ -33,11 +33,6 @@
       "why": "Bridge-page heading. Confirms the warmup route, not a Next.js 404."
     },
     {
-      "url": "https://gaurav-gandhi.vercel.app/warmup/aetherart",
-      "markers": ["Waking AetherArt"],
-      "why": "Bridge-page heading."
-    },
-    {
       "url": "https://github.com/gaurav-gandhi-2411/reclaim/releases/latest",
       "markers": ["gaurav-gandhi-2411/reclaim"],
       "why": "Repo path in <title>. Deliberately NOT the version — /latest moves, and pinning v1.3.0 would fail on the next release for no real reason."

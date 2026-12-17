@@ -80,7 +80,7 @@ export const products: Product[] = [
     slug: "style-maitri",
     name: "Style Maitri",
     tagline:
-      "An AI shopping assistant for Indian weddings that searches eight store catalogues at once and will not invent a price or a size to make the sale.",
+      "An AI shopping assistant for Indian weddings that searches 38 indexed store catalogues at once and will not invent a price or a size to make the sale.",
     // Backend (asa-stylist-api) runs min-instances=0 with no keep-warm traffic
     // and a measured cold start of 60s+ (see content/warmup.ts) — routed
     // through the warming bridge instead of straight to the frontend.
@@ -109,10 +109,19 @@ export const products: Product[] = [
     tagline:
       "Turns a prompt or a photo into a Japanese woodblock print, on a LoRA I fine-tuned to hold that style.",
     // GPU-backed (L4), min-instances=0 — a bare min-instances=1 would run
-    // ~$759/mo (see content/warmup.ts). Routed through the warming bridge
-    // instead of the raw Cloud Run URL; also drops the GCP project number
+    // ~$759/mo (see content/warmup.ts). Was routed through the warming bridge
+    // instead of the raw Cloud Run URL; also dropped the GCP project number
     // that URL leaks.
-    liveUrl: "https://gaurav-gandhi.vercel.app/warmup/aetherart",
+    // STATUS 2026-12-17: owner decision to retire the public demo (it was
+    // found down the same day: custom domain NXDOMAIN, GCP project billing
+    // disabled, Cloud Run URL 5xx). liveUrl is removed and the card reads
+    // "Archived" (code stays linked). The warming bridge was removed and
+    // /warmup/aetherart now redirects to the case study (next.config.ts).
+    // See provenance.md's aetherart:status-archived-2026-12-17.
+    archived: {
+      decidedAt: "2026-12-17",
+      note: "owner decision to retire the public demo; the 2026-12-17 health check had found it down (custom domain NXDOMAIN, GCP billing disabled, Cloud Run 5xx)",
+    },
     repoUrl: "https://github.com/gaurav-gandhi-2411/AetherArt",
     categories: ["vision", "evals-research"],
     techChips: ["SDXL LoRA", "ControlNet", "Cloud Run"],
