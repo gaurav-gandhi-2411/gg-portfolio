@@ -10,22 +10,22 @@ export const reviewiq: CaseStudy = {
   dek: "Turns customer-review text in English and Hinglish into structured sentiment and urgency signals. A safety-scoring bug in it was diagnosed by replaying recorded model responses, with no new API call (the fix itself needed a live re-record).",
   depth: "full",
   problem: [
-    "Indian D2C (direct-to-consumer) sellers get customer reviews in English and Hinglish (romanized, code-mixed Hindi-English, \"yeh product bahut accha hai\" written in Latin letters), and reading all of them manually to catch the urgent or safety-related ones doesn't scale. Most review-analysis tools don't natively handle Hinglish at all.",
+    "Indian D2C (direct-to-consumer) sellers get customer reviews in English and Hinglish (romanized, code-mixed Hindi-English, \"yeh product bahut accha hai\" written in Latin letters), and reading all of them manually to catch the urgent or safety-related ones doesn't scale.",
     "Samidha Reviews (built and shipped under the name ReviewIQ, live-rebranded since) turns unstructured review text into structured data: sentiment, pros/cons, and an urgency flag, so a seller can triage what actually needs attention instead of reading everything.",
   ],
   approach: [
-    "A review first passes through a sanitizer that strips personally identifiable information, then a language detector classifies it as English or Hinglish (Devanagari input is detected as Hindi but gets only an unvalidated best-effort prompt, with no support claim), which routes it to a language-branched prompt (a prompt template tuned for that language's phrasing).",
+    "A review first goes to a language detector, which classifies it as English or Hinglish (Devanagari input is detected as Hindi but gets only an unvalidated best-effort prompt, with no support claim). A sanitizer then redacts email addresses, phone numbers, card-style numbers and \"my name is\"-style phrases with regular expressions, and the redacted text goes to a language-branched prompt (a prompt template tuned for that language's phrasing).",
     "From there, a tiered router sends the easy cases to a small, fast model (openai/gpt-oss-20b) by default, and escalates to a larger model (openai/gpt-oss-120b) when the small model's output fails schema validation, comes back with low confidence, or conflicts with the review's explicit star rating, or when the small model's quota is exhausted. On 106 held-out reviews, in cassette replay, 59.4% of calls ended on the large model, more than a \"most stay small\" assumption would predict.",
-    "The model's response is validated against a strict JSON schema before it's accepted, and requests are authenticated with API keys (hashed with argon2id, a memory-hard password-hashing algorithm). By default nothing is stored (stateless mode); for orgs that opt into retained mode, results are stored with Postgres row-level security enforcing that one seller's data is never visible to another in the shared multi-tenant database.",
+    "The model's response is validated against a strict JSON schema before it's accepted, and requests are authenticated with API keys (hashed with argon2id, a memory-hard password-hashing algorithm). By default nothing is stored (stateless mode); for orgs that opt into retained mode, the review text as submitted (not the redacted text) and the results are stored in the shared multi-tenant database, isolated per org by Postgres row-level security plus an org filter in the app's queries.",
   ],
   architecture: {
     intro:
-      "Sanitize, detect language, route by difficulty to the cheapest model that can do the job, and never let an unvalidated response reach storage.",
+      "Detect language, redact, route by difficulty to the cheapest model that can do the job, and never let an unvalidated response reach storage.",
     stages: [
       { label: "Review text", kind: "input", detail: "English or Hinglish" },
       { label: "POST /v2/extract", detail: "argon2id API-key auth + per-tenant quota" },
-      { label: "Sanitizer", detail: "strips PII before anything else touches the text" },
       { label: "Language detection", detail: "en / hi-en (Devanagari: unvalidated best-effort)" },
+      { label: "Sanitizer", detail: "regex redaction of emails, phone numbers, card-style numbers and name-intro phrases" },
       { label: "Language-branched prompt builder" },
       {
         label: "Tiered router",
