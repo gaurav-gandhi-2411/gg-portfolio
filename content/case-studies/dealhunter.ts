@@ -86,9 +86,9 @@ export const dealhunter: CaseStudy = {
       sourceRef: "dealhunter:planner-baseline",
     },
     {
-      label: "Optimizer baseline, completion and judged coherence",
+      label: "Optimizer baseline, completion and judged coherence (pinned run, 2026-05-17)",
       value: "demo-haiku: 24/24, coherence 5.0/5 · demo-llama: 21/24, coherence 4.881",
-      detail: "the llama run's lower completion count is free-tier quota exhaustion, not a quality failure",
+      detail: "the llama run's lower completion count is free-tier quota exhaustion, not a quality failure. The demo-llama profile has since moved to openai/gpt-oss models after Groq's 2026-08-16 deprecations, so its figures describe the earlier Llama model, not the current profile",
       sourceRef: "dealhunter:optimizer-baseline",
       format: "prose",
     },
@@ -98,7 +98,7 @@ export const dealhunter: CaseStudy = {
     body: [
       "The Cloud Run backend was frozen at a stale image tag, missing three phases of work that had merged since. That alone would have been visible eventually, but it was compounded by a second, independent bug on the Vercel frontend: some required environment variables were set to an empty string rather than left unset.",
       "The frontend's fallback logic used the nullish-coalescing operator, written as two question marks, which only kicks in for null or undefined, not for an empty string, which JavaScript treats as a perfectly valid, present value. So every call was made against a blank base URL and died with a URL parse error, instead of falling back to a default or failing loudly, and every real search since launch had failed silently before it ever reached the backend.",
-      "The fix was process, not just code: a two-gate canary/soak deploy sequence (a new deploy first serves a small slice of traffic and has to stay healthy before it gets the rest) plus a staleness cron job that alerts if the running image tag falls behind main. The lesson generalizes past this one bug, a fallback operator is not a substitute for validating that a value is actually meaningful, not just technically present.",
+      "The fix was process, not just code: a two-gate canary/soak deploy sequence (a new deploy first serves a small slice of traffic and has to stay healthy before it gets the rest) plus a staleness cron job that alerts if the running image tag falls behind main (it last ran on schedule on 2026-10-24; GitHub has since disabled that workflow for repository inactivity). The lesson generalizes past this one bug, a fallback operator is not a substitute for validating that a value is actually meaningful, not just technically present.",
     ],
     sourceRef: "dealhunter:silent-outage",
   },
