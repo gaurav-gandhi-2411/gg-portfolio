@@ -19,12 +19,12 @@ export const agentgauge: CaseStudy = {
   dek: "A statistical harness that measures whether a change to an MCP server's tool descriptions actually moved real agent task success, built after the project's founding commercial thesis was falsified by its own pre-registered decision rule. In the same study a pre-registered mechanism hypothesis for the score's blind spot was also falsified, and a later pre-registered attribution feature was killed on cost.",
   depth: "full",
   problem: [
-    "MCP (Model Context Protocol) servers expose tools to AI agents through nothing but text, a name, a short description, a parameter schema. When an agent picks the wrong tool or calls the right one incorrectly, the usual advice is \"improve your tool descriptions.\" Almost nobody measures whether a description change actually moves agent success, so teams polish text on faith.",
+    "MCP (Model Context Protocol) servers expose tools to AI agents through nothing but text, a name, a short description, a parameter schema. When an agent picks the wrong tool or calls the right one incorrectly, the usual advice is \"improve your tool descriptions.\"",
     "AgentGauge v1 tried the obvious product: a Lighthouse-style quality score, an LLM judge rating every description across 8 dimensions, meant to ship as a CI gate. Before promoting it further, a predictive-validity study was run on it, with a pre-registered decision rule. It failed by that rule: controlling for description length, the composite score's correlation with real task success drops to partial ρ=0.262 (p=0.089, not significant even uncorrected). No axis beat a free len() heuristic by a margin that survives both multiple-comparison correction and controlling for description length. The score was retired, publicly, and the project rebuilt around the one thing the study showed actually works: a statistical harness that measures task-success change directly, with a stated detection floor.",
   ],
   approach: [
     "The primary interface is agentgauge diff: give it two versions of your server's tool descriptions, and it runs a real agent through your gold-constraint task file against each version, then reports whether task success genuinely improved, regressed, did not change, or the experiment wasn't sensitive enough to say, an explicit INSUFFICIENT_SENSITIVITY verdict rather than a confident-sounding guess.",
-    "Getting that verdict trustworthy was most of the work, and it happened in two rounds. Repeated trials of the same task turned out to carry almost no independent information (intraclass correlation 0.793, repeats mostly duplicate each other), so the harness pairs tasks across arms with common random numbers, clusters errors at the task level, and applies CUPED variance reduction. Spending a fixed 100-trial budget as 1 trial on each of 100 tasks instead of 5 trials on each of 20 tasks cut the minimum detectable effect from 0.1313 to 0.0848. That reallocation, plus the move off the naive trial-level estimator (0.433 at 20 trials) and the scale-up to the full 253-task corpus, took it to 0.0537, see the curve below for what each change contributed.",
+    "Getting that verdict trustworthy was most of the work, and it happened in two rounds. Repeated trials of the same task turned out to carry almost no independent information (intraclass correlation 0.793, repeats mostly duplicate each other), so the harness pairs tasks across arms with common random numbers, clusters errors at the task level, and applies CUPED variance reduction. Spending a fixed 100-trial budget as 1 trial on each of 100 tasks instead of 5 trials on each of 20 tasks cut the minimum detectable effect from 0.1313 to 0.0848. That reallocation, plus the move off the naive trial-level estimator (0.433 at 20 trials) and the scale-up to the full 253-task corpus, took it to 0.0537, see the curve below for what each change contributed. That paired estimator ships as library code (diff_server_level); the agentgauge diff command currently reports a trial-level bootstrap CI, so these detection floors describe the library estimator, not the CLI's output.",
     "The linter (agentgauge lint) is deliberately the secondary utility, and its severity tiers are earned, not asserted: where a rule's effect on task success could be measured, it was, by injecting that defect and running real agents. Of 6 lint rules, 3 were tested that way. Exactly 1, a type/enum contradiction between description and schema, shows an effect whose confidence interval excludes zero in all three model families (point estimates −13.3 to −28.9 percentage points). Two measured a null; the other 3 were not causally measured and are labeled that way. All 5 sit at INFO or ADVISORY.",
     "A third feature, automated regression *attribution* (which of N changed tools caused a measured regression), was built and benchmarked the same way, and killed the same way. Localization accuracy only clears its own 70% ship bar with enough probe tasks that the probing itself costs more than just re-running the full 253-task evaluation. It ships disabled, behind an --experimental flag (current release v0.5.3).",
   ],
@@ -117,14 +117,14 @@ export const agentgauge: CaseStudy = {
       label: "Minimum detectable effect, full 253-task corpus, 80% power",
       headline: true,
       value: "0.0537",
-      detail: "5.37 percentage points, down from an uncorrected trial-level baseline of 0.433 (43.3pp)",
+      detail: "5.37 percentage points for the paired library estimator (not the agentgauge diff CLI's trial-level CI), down from an uncorrected trial-level baseline of 0.433 (43.3pp)",
       sourceRef: "agentgauge:mde-curve",
     },
     {
       label: "False-alarm rate under the null",
       headline: true,
       value: "<5% in every stratum",
-      detail: "1.57% (<10 tasks), 0.08% (10–29), 0.00% (≥30) across 2,200 null comparisons, after the few-clusters correction (0.59%, 13/2,200, before it)",
+      detail: "1.57% (<10 tasks), 0.08% (10–29), 0.00% (≥30) across 2,200 null comparisons, after the few-clusters correction (0.59%, 13/2,200, before it); measured on the paired library estimator, not the agentgauge diff CLI",
       sourceRef: "agentgauge:mde-curve",
     },
     {
@@ -184,7 +184,7 @@ export const agentgauge: CaseStudy = {
     },
   ],
   story: {
-    title: "Two of its own inflated numbers, caught before they shipped",
+    title: "Two of its own inflated numbers, caught and corrected in the open",
     body: [
       "v2.2 reported that an ADVISORY-tier defect, renaming a parameter so the description no longer matches the schema, caused a 76.7 to 80.0-percentage-point drop in agent task success. That's an enormous effect, and enormous effects deserve suspicion before belief, so v2.3 audited it. The checker was looking up the pre-rename parameter name against post-rename arguments, scoring correct agent responses as failures. Corrected, the effect is a clean null for gemma2:9b (+0.0pp) and a confidence interval that includes zero for the other two models (llama3.1:8b −13.3pp, qwen2.5:7b +6.7pp): the agents were mostly coping with the rename fine, and the harness had been failing them on a technicality. A blast-radius audit then confirmed the bug was scoped to this one defect class alone, and that the 5,535-trial corpus behind the ICC, variance and MDE calibration numbers was never touched by it.",
       {
