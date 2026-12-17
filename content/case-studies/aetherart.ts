@@ -14,7 +14,7 @@ export const aetherart: CaseStudy = {
   slug: "aetherart",
   verifiedAt: "2026-07-31", // wave 19 -- last re-checked against source this session
   title: "AetherArt",
-  dek: "A Ukiyo-e style SDXL model squeezed into an 8GB consumer GPU budget, ran the experiment that found the field's default quality metric is structurally blind to real changes, and revised its own headline finding downward once a stricter statistical bar was applied.",
+  dek: "A Ukiyo-e style SDXL model squeezed into an 8GB consumer GPU budget (CPU-offload setting not recorded), ran the experiment that found the field's default quality metric is structurally blind to real changes, and revised its own headline finding downward once a stricter statistical bar was applied.",
   depth: "full",
   problem: [
     "State-of-the-art image generators like Stable Diffusion XL (SDXL) are large (the SDXL base model alone is 6.6GB of weights, before adding a VAE or ControlNet), which makes them hard to run on a consumer laptop GPU. AetherArt fine-tunes SDXL into a Japanese ukiyo-e woodblock-print style and engineers the whole pipeline to run inside an 8GB VRAM budget; its public demo was retired (owner decision, 2026-12-17), and the code and LoRA weights remain available.",
@@ -86,7 +86,7 @@ export const aetherart: CaseStudy = {
       label: "Peak VRAM, full production pipeline (SDXL FP16 + Ukiyo-e LoRA)",
       headline: true,
       value: "6.2GB",
-      detail: "measured on a GCP L4 (24GB) at 1024×1024, 30 steps, inside the 8GB consumer-GPU budget; the optional NF4 4-bit path peaked at 2.6GB in a separate test on base SDXL (no LoRA, 1024×1024, 30 steps)",
+      detail: "measured on a GCP L4 (24GB) at 1024×1024, 30 steps, inside the 8GB consumer-GPU budget (CPU-offload setting not recorded); the optional NF4 4-bit path peaked at 2.6GB in a separate test on base SDXL (no LoRA, 1024×1024, 30 steps)",
       sourceRef: "aetherart:vram",
     },
     {
@@ -112,8 +112,8 @@ export const aetherart: CaseStudy = {
     },
     {
       label: "Honest caveats",
-      value: "An underfitting paradox, plus an unresolved artifact",
-      detail: "on SD 2.1 only (the SDXL equivalents were not run), a rank-4 LoRA scores higher on CLIP than rank-8, and 20 training images beat 80, read as CLIP rewarding literal keyword matching, not real quality; a calligraphy-cartouche artifact baked in from WikiArt caption text remains unresolved, only mitigated by negative prompting",
+      value: "An underfitting paradox, plus a partly mitigated artifact",
+      detail: "on SD 2.1 only (the SDXL equivalents were not run), a rank-4 LoRA scores higher on CLIP than rank-8, and 20 training images beat 80, read as CLIP rewarding literal keyword matching, not real quality; a calligraphy-cartouche artifact baked in from WikiArt caption text is mitigated, not eliminated, by negative prompting, and the README describes the remaining marks at 1024×1024 as reading like intentional style",
       sourceRef: "aetherart:caveats",
       format: "prose",
     },
