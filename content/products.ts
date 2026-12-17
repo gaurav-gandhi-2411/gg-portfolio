@@ -193,7 +193,7 @@ export const products: Product[] = [
     slug: "dealhunter",
     name: "DealHunter",
     tagline:
-      "Describe a trip in a sentence and get two itineraries that trade off price against experience, put together by a team of agents.",
+      "Describe a trip in a sentence and get two itineraries, one picked for price and one for experience, put together by a team of agents.",
     // Backend (agentic-travel-booking-api-prod) runs min-instances=0 with no
     // keep-warm traffic; measured cold start 19.4s (content/warmup.ts).
     // Routed through the warming bridge instead of straight to the frontend.
