@@ -36,13 +36,13 @@
     },
     "style-maitri:catalogue-size": {
       "label": "Cross-store catalogue",
-      "value": "52,494 items across 8 stores",
+      "value": "88,947 items/38 indexed stores",
       "repo": "gaurav-gandhi-2411/agentic-shopping-assistant",
-      "source_file": "reports/soldout_filter_fix_2026-07-12.txt",
-      "source_line": 28,
-      "commit_sha": "db4a6edf4e1d45ac6f075c44f17f6aad47db5c78",
-      "measured_at": "2026-07-12",
-      "note": "SHA re-pointed 2026-08-13 from 5996226 (pre-squash-merge branch commit, not an ancestor of master) to the merge commit that landed it. Line 28 verified to hold the headline figure: \"Catalogue size: 61,883 -> 52,494 items\"; the \"across all 8 stores\" qualifier wraps to line 29. Corrected 2026-08-06: the prior ~112K/42-store value traced to a gitignored, never-committed data/processed/unified/catalogue.parquet read. reports/soldout_filter_fix_2026-07-12.txt:28 reads: 'Catalogue size: 61,883 -> 52,494 items ... across all 8 stores' — the committed, git-verifiable figure."
+      "source_file": "README.md",
+      "source_line": 46,
+      "commit_sha": "3052a8ee51e975ef1018965709dce931e6da3c94",
+      "measured_at": "2026-12-05",
+      "note": "Corrected 2026-12-17 (owner decision, GG) from 52,494 items / 8 stores (reports/soldout_filter_fix_2026-07-12.txt:28 @ db4a6ed, a 2026-07-12 snapshot) to the current served-index figure. Both the item count and the store count are on this one README line, which is what the single-line check needs: README.md:46 at master 3052a8e reads 'The live product searches 88,947 items from 38 indexed stores (89,407 indexed, 460 excluded as' [wraps: 'non-fashion; as of 2026-12-05)']. Primary measurement: reports/served_index_2026-12-05.md:8 at master squash commit 0941e6ca401d943197eb607ca0afa0e4ea6651de (#146): 'Indexed rows: 89,407 ... Excluded by the fashion allowlist at query time: 460 (0.51 %). Searchable (eligible): 89,407 - 460 = 88,947.'; :9 'Stores: 38 indexed stores ... the per-store eligible counts were NOT measured ..., so \"38 stores\" means indexed stores', hence the 'indexed stores' wording. Unlike the gitignored 112,425/42 figure reverted 2026-08-05, this source IS committed on master, with the log line it was read from (nonfashion_index_scan, rows 89407, count 460) quoted in the report."
     },
     "triageiq:classifier-top3-k8s": {
       "label": "Component classifier top-3 accuracy (kubernetes)",

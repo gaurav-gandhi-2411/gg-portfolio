@@ -80,7 +80,7 @@ export const products: Product[] = [
     slug: "style-maitri",
     name: "Style Maitri",
     tagline:
-      "An AI shopping assistant for Indian weddings that searches eight store catalogues at once and will not invent a price or a size to make the sale.",
+      "An AI shopping assistant for Indian weddings that searches 38 indexed store catalogues at once and will not invent a price or a size to make the sale.",
     // Backend (asa-stylist-api) runs min-instances=0 with no keep-warm traffic
     // and a measured cold start of 60s+ (see content/warmup.ts) — routed
     // through the warming bridge instead of straight to the frontend.
