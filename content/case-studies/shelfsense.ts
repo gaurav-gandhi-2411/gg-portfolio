@@ -6,7 +6,7 @@ export const shelfsense: CaseStudy = {
   slug: "shelfsense",
   verifiedAt: "2026-10-10", // issue #123 -- re-checked against source 2026-10-10 (date bump only; no numbers or wording changed)
   title: "ShelfSense",
-  dek: "Demand forecasting for 30,490 retail item×store series, 36% lower private-leaderboard WRMSSE than the seasonal-naive baseline, reached partly by catching an evaluation harness that had been silently flipping which models actually won.",
+  dek: "Demand forecasting for 30,490 retail item×store series, 36% lower private-leaderboard WRMSSE than the seasonal-naive baseline. Separately, it caught an evaluation harness whose validation scores had flipped the verdict on four later submissions: three new variants and one ensemble.",
   depth: "full",
   problem: [
     "Retailers need to forecast how much of each item each store will sell, every day, for thousands of item×store combinations at once, get it wrong and you either run out of stock or waste money on inventory that doesn't move. ShelfSense is a portfolio project built on Kaggle's M5 Forecasting Accuracy competition (the Walmart demand-forecasting dataset), demonstrating production-grade forecasting engineering rather than a one-off notebook.",
@@ -96,21 +96,21 @@ export const shelfsense: CaseStudy = {
     {
       label: "Honest ceiling",
       value: "competition winner: 0.520 · this repo's realistic ceiling without GPU compute: 0.53–0.55",
-      detail: "111 unit tests, 60%+ coverage; SARIMA was abandoned after its parallel worker processes were killed (most likely out of memory) at series 442 of 1,000, three hours in",
+      detail: "over 100 unit tests, 60%+ coverage; SARIMA was abandoned after its parallel worker processes were killed (most likely out of memory) at series 442 of 1,000, three hours in",
       sourceRef: "shelfsense:val-divergence",
     },
   ],
   story: {
-    title: "Caught an evaluation harness reporting the wrong winner, four models that looked better on validation had actually gotten worse",
+    title: "Caught an evaluation harness reporting the wrong winner: four submissions that looked better on validation had actually scored worse",
     body: [
-      "Four new model variants were added late in the project, and every one of them looked like an improvement, on the 28-day validation holdout used to pick a winner before submitting to Kaggle. Then the private leaderboard scores came back, and all four had reversed.",
+      "Late in the project, four submissions (three new model variants and one ensemble) each looked like an improvement on the 28-day validation holdout used to pick a winner before submitting to Kaggle. Then the private leaderboard scores came back, and all four had reversed.",
       "The clearest example: RMSE-MH scored 0.6699 on validation against the tvp=1.3 champion's 0.6860, a clear win on paper. On the private leaderboard, RMSE-MH scored 0.6205 against the champion's 0.5693, a clear loss. The direction of the result flipped depending on which window of time you measured it on.",
       "The root cause wasn't a modeling mistake, it was a measurement mistake: the validation window and the private-leaderboard evaluation window aren't statistically exchangeable, they cover different periods with different demand patterns, so a model that fits one doesn't necessarily generalize to the other. The honest conclusion was that the harness itself was the bug, not the models it was rejecting or accepting. Walk-forward cross-validation (evaluating across multiple rolling time windows instead of one fixed split) became the project's top roadmap item as a direct result.",
     ],
     sourceRef: "shelfsense:val-divergence",
   },
   closing: [
-    "If you're choosing between models based on a validation split, this is the check worth running before you trust it: confirm the validation window and the real evaluation window are actually statistically exchangeable, because a harness that silently disagrees with itself is worse than no harness at all.",
+    "If you're choosing between models based on a validation split, confirm the validation window and the real evaluation window are actually statistically exchangeable before you trust it. Here, validation scores flipped the verdict on four later submissions.",
   ],
   links: [
     { label: "Source on GitHub", href: "https://github.com/gaurav-gandhi-2411/shelfsense-m5" },
