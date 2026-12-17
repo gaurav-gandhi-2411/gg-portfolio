@@ -36,7 +36,7 @@ export const triageiq: CaseStudy = {
   slug: "triageiq",
   verifiedAt: "2026-10-10", // fabrication-gate wording re-verified against triage-iq code (provenance.md); other rows last checked wave 19
   title: "TriageIQ",
-  dek: "An ML issue-triage assistant for busy open-source maintainers, caught a target-leakage bug that had inflated its own error estimate 8×, then found two more leaks nobody was looking for.",
+  dek: "An ML issue-triage assistant for busy open-source maintainers, caught a train/test split bug that had inflated its own error estimate 8×, then found two other leaks nobody was looking for.",
   depth: "full",
   problem: [
     "On a busy open-source repository, a maintainer has to work out, for every new issue that lands: which subsystem does this touch, has someone already reported this, how long will this realistically take to fix, and what should happen next. Doing that by hand doesn't scale past a small team.",
@@ -48,7 +48,7 @@ export const triageiq: CaseStudy = {
   ],
   architecture: {
     intro:
-      "Four purpose-built models in a fixed pipeline, followed by a verifier that checks the one component (the LLM) capable of making things up.",
+      "Four stages in a fixed pipeline (a TF-IDF and logistic-regression classifier, an off-the-shelf BGE retriever, a resolution-time estimator that serves a training-window median, and an LLM), followed by a verifier that checks the one component (the LLM) capable of making things up.",
     stages: [
       {
         label: "New issue",
@@ -102,7 +102,7 @@ export const triageiq: CaseStudy = {
     },
     {
       title: "Report top-3 accuracy as the headline classifier metric",
-      body: "The product surfaces three candidate components to the maintainer, not one, so top-1 accuracy alone understates how useful the classifier actually is in the workflow it's built for. Reporting top-3 instead of top-1 is a 16–31 percentage-point difference, using the metric that matches what the product actually shows is more honest than picking whichever number looks best.",
+      body: "The classifier ranks candidate components and the LLM normally picks from its top three, so top-1 accuracy alone understates how useful the classifier is in this pipeline. Reporting top-3 instead of top-1 is a 16–31 percentage-point difference, using the metric that matches how the pipeline consumes the classifier is more honest than picking whichever number looks best.",
       // Points at the kubernetes figure deliberately: it is the lower of the
       // two top-3 numbers, so it is the more conservative evidence for a
       // decision that argues top-3 should be the headline metric.
@@ -175,7 +175,7 @@ export const triageiq: CaseStudy = {
     {
       label: "LLM fabrication rate (grounding-verified)",
       value: "0.0% (0/53) k8s / 0.0% (0/11) vscode",
-      detail: "Committed baseline reports/eval_baseline.json (triage-iq d00b0f5, 2026-10-11, re-recorded cassette). k8s was 1.9% (1/53) on the 2026-09-23 recording; 9.1% vscode was an older audit.",
+      detail: "Committed baseline reports/eval_baseline.json (triage-iq d00b0f5, 2026-10-11, re-recorded cassette). k8s was 1.9% (1/53) on the 2026-09-23 recording; 9.1% vscode was an older audit. This is a consistency check against the pipeline's own inputs, not an error rate.",
       sourceRef: "triageiq:contamination-adr0018",
     },
     {
@@ -186,11 +186,11 @@ export const triageiq: CaseStudy = {
     },
   ],
   story: {
-    title: "Caught a target-leakage bug that inflated error 8×, then found two more leaks nobody was looking for",
+    title: "Caught a train/test split bug that inflated error 8×, then found two other leaks nobody was looking for",
     body: [
       "An early version of the resolution-time predictor reported a mean absolute error of roughly 682 days, flagged immediately as suspicious rather than accepted at face value. The investigation found the root cause was the train/test split itself: it divided issues by closed_at, the date an issue was closed. That guarantees, by construction, that any issue still open at the cutoff date lands in the test set and every already-resolved issue lands in train. The train set's median resolution time came out to 1.0 day; the test set's came out to 677 days. The model wasn't failing to learn, it had never seen anything like its test set during training.",
       "Re-splitting by created_at (when an issue was filed, which doesn't leak information about how long it took to close) collapsed the MAE from 693 days down to 87 days. That 8x jump was almost entirely a bug fix, not a modeling improvement, and it was documented as exactly that rather than presented as a win.",
-      "The same investigation surfaced a second, subtler leak: the model's top feature by importance, has_priority (correlation 0.595), turned out to be a label that gets applied during the triage process itself, meaning it wasn't actually available at the moment a real prediction would need to be made. Separately, a routine disjointness-guard build (checking that train and eval data never overlap) turned up a third finding: the judge-eval gold set had been silently contaminated with training data for about three months, affecting 54 of 60 evaluation cases. The contamination was disclosed at the membership level, honestly, rather than trying to compute and publish a \"corrected\" score for numbers that could no longer be fully trusted.",
+      "The same investigation surfaced a separate, subtler problem, a leaky feature: the model's top feature by importance, has_priority (correlation 0.595), turned out to be a label that gets applied during the triage process itself, meaning it wasn't actually available at the moment a real prediction would need to be made. Separately, a routine disjointness-guard build (checking that train and eval data never overlap) turned up a third finding: the judge-eval gold set had been silently contaminated with training data for about three months, affecting 54 of 60 evaluation cases. The contamination was disclosed at the membership level, honestly, rather than trying to compute and publish a \"corrected\" score for numbers that could no longer be fully trusted.",
     ],
     sourceRef: "triageiq:split-fix",
   },
