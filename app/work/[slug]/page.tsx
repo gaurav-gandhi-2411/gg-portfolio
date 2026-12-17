@@ -214,8 +214,9 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
             the highlight follows issue numbers rather than distance. The corpus is also a
             seed-fixed sample of {retrieval.corpus_size} of the{" "}
             {retrieval.corpus_total.toLocaleString()} issues in the gold set, so these ranks
-            describe this sample, and the recall figures above are the ones measured over
-            everything.
+            describe this sample, and the recall figures above are measured separately: the
+            kubernetes figure on a 66-pair clean subset, the vscode figure on the legacy 2014–16
+            duplicate-task set.
           </p>
           <RetrievalSpaceFrame>
             {/*
