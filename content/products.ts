@@ -251,7 +251,7 @@ export const products: Product[] = [
       note: "owner decision to stop running it; the 2026-11-01 health checks found backend and frontend down",
     },
     repoUrl: "https://github.com/gaurav-gandhi-2411/expense-tracker",
-    categories: ["retrieval", "forecasting", "llm-agents"],
+    categories: ["forecasting"],
     techChips: ["Groq", "Prophet", "IsolationForest"],
     metric: refreshableMetric("expense-tracker:tests"),
   },

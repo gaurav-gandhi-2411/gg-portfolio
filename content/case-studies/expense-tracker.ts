@@ -20,7 +20,7 @@ export const expenseTracker: CaseStudy = {
   dek: "A multi-user personal-finance app built to practice production discipline, real auth, real data isolation, real migrations, real tests, with a few pragmatic ML features layered on top.",
   depth: "short",
   problem: [
-    "This is a personal expense tracker, and it's framed honestly: it's a product used to practice the discipline that separates a working demo from something that could hold real user data, proper multi-user authentication, per-user data isolation enforced at the query level, versioned schema migrations, and a real test suite, not a research artifact chasing a novel metric.",
+    "This is a personal expense tracker, and it's framed honestly: it's a product used to practice production discipline: proper multi-user authentication, per-user data isolation enforced at the query level, versioned schema migrations, and a real test suite, not a research artifact chasing a novel metric.",
     "On top of that production base sit a few pragmatic ML features: natural-language expense entry, narrative spending insights, automatic categorization, anomaly detection, and short-term forecasting, each scoped to what a personal-finance tool actually needs rather than what's academically interesting.",
   ],
   approach: [
@@ -69,7 +69,7 @@ export const expenseTracker: CaseStudy = {
     },
   ],
   closing: [
-    "If you need to evaluate whether someone can ship past a working demo to something that could hold real user data, this is the checklist worth applying: per-user isolation enforced at the query level (not just the UI), versioned migrations, and a real test suite, the boring production discipline a screenshot can't show you.",
+    "If you need to evaluate whether someone can ship past a working demo, this is the checklist worth applying: per-user isolation enforced at the query level (not just the UI), versioned migrations, and a real test suite, the boring production discipline a screenshot can't show you. One gap it does not close: this app's tables live in their own database schema, which the shared Supabase project's scheduled backup (public schema only) does not dump, so its data is not covered by that backup.",
   ],
   links: [
     { label: "Source on GitHub", href: "https://github.com/gaurav-gandhi-2411/expense-tracker" },
