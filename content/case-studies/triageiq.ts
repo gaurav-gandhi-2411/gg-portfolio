@@ -36,7 +36,7 @@ export const triageiq: CaseStudy = {
   slug: "triageiq",
   verifiedAt: "2026-10-10", // fabrication-gate wording re-verified against triage-iq code (provenance.md); other rows last checked wave 19
   title: "TriageIQ",
-  dek: "An ML issue-triage assistant for busy open-source maintainers, caught a train/test split bug that had inflated its own error estimate 8×, then found two other leaks nobody was looking for.",
+  dek: "An ML issue-triage assistant for busy open-source maintainers, caught a train/test split bug that had inflated its own error estimate 8×, then found two leaks nobody was looking for.",
   depth: "full",
   problem: [
     "On a busy open-source repository, a maintainer has to work out, for every new issue that lands: which subsystem does this touch, has someone already reported this, how long will this realistically take to fix, and what should happen next. Doing that by hand doesn't scale past a small team.",
@@ -186,7 +186,7 @@ export const triageiq: CaseStudy = {
     },
   ],
   story: {
-    title: "Caught a train/test split bug that inflated error 8×, then found two other leaks nobody was looking for",
+    title: "Caught a train/test split bug that inflated error 8×, then found two leaks nobody was looking for",
     body: [
       "An early version of the resolution-time predictor reported a mean absolute error of roughly 682 days, flagged immediately as suspicious rather than accepted at face value. The investigation found the root cause was the train/test split itself: it divided issues by closed_at, the date an issue was closed. That guarantees, by construction, that any issue still open at the cutoff date lands in the test set and every already-resolved issue lands in train. The train set's median resolution time came out to 1.0 day; the test set's came out to 677 days. The model wasn't failing to learn, it had never seen anything like its test set during training.",
       "Re-splitting by created_at (when an issue was filed, which doesn't leak information about how long it took to close) collapsed the MAE from 693 days down to 87 days. That 8x jump was almost entirely a bug fix, not a modeling improvement, and it was documented as exactly that rather than presented as a win.",
