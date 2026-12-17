@@ -106,7 +106,7 @@ export const styleMaitri: CaseStudy = {
       label: "Intent-parsing accuracy (all fields exact)",
       headline: true,
       value: "93.8% (n=211)",
-      detail: "all-field exact match, 2026-07-12 scorecard (gate floor 88.0%)",
+      detail: "2026-07-12 scorecard",
       sourceRef: "style-maitri:intent-accuracy",
     },
     {
