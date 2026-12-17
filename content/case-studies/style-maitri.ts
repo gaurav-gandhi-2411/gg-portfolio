@@ -26,7 +26,7 @@ export const styleMaitri: CaseStudy = {
   slug: "style-maitri",
   verifiedAt: "2026-10-10", // issue #123 -- re-checked against source 2026-10-10 (date bump only; no numbers or wording changed)
   title: "Style Maitri",
-  dek: "A white-label AI shopping assistant for Indian fashion brands, stress-tested by sending 6 agents to role-play skeptical shoppers on the live site, shipped only after that audit's two trust-breaking bugs were found and fixed.",
+  dek: "A white-label AI shopping assistant for Indian fashion brands, stress-tested by sending 6 agents to role-play skeptical shoppers on the live site, an audit that flagged two trust and safety problems.",
   depth: "full",
   problem: [
     "Indian D2C fashion brands want a conversational shopping assistant, something a shopper can chat with the way they'd ask a helpful store clerk, but grounded in their own real catalogue: their actual prices and sizes, never invented ones (the catalogue is a point-in-time snapshot, not a live stock feed). Style Maitri is built white-label so any brand can run it: one Docker container (a packaged, portable copy of the whole app) plus one YAML config file (a small settings file) per brand.",
@@ -92,7 +92,7 @@ export const styleMaitri: CaseStudy = {
     },
     {
       title: "An LLM router with a code guard, not a faster classifier cascade",
-      body: "An explicit experiment compared three routing designs: a pure LLM router (100% task-pass rate, ~2,100ms median latency, ~$0.10 per 1,000 queries), a pure DistilBERT classifier (75% pass rate, ~31ms, ~$0.05 per 1,000 queries, the reranker downstream still makes one LLM call), and a cascade of the two (94% pass rate, adjusted). Production kept the pure-LLM router, backstopped by the deterministic code guard that caps how many times the loop can iterate, correctness for the shopper mattered more than the cascade's latency and cost advantage.",
+      body: "An explicit experiment, measured 2026-04-27 and 2026-04-28 on the earlier llama router, compared three routing designs: a pure LLM router (100% task-pass rate, ~2,100ms median latency, ~$0.10 per 1,000 queries), a pure DistilBERT classifier (75% pass rate, ~31ms, ~$0.05 per 1,000 queries, the reranker downstream still makes one LLM call), and a cascade of the two (94% pass rate, adjusted). Production kept the pure-LLM router, backstopped by the deterministic code guard that caps how many times the loop can iterate, correctness for the shopper mattered more than the cascade's latency and cost advantage.",
       sourceRef: "style-maitri:router-decision",
     },
     {
@@ -106,7 +106,7 @@ export const styleMaitri: CaseStudy = {
       label: "Intent-parsing accuracy (all fields exact)",
       headline: true,
       value: "93.8% (n=211)",
-      detail: "100% on well-formed queries, 61% on the adversarial subset",
+      detail: "all-field exact match, 2026-07-12 scorecard (gate floor 88.0%)",
       sourceRef: "style-maitri:intent-accuracy",
     },
     {
@@ -134,7 +134,7 @@ export const styleMaitri: CaseStudy = {
     },
   ],
   story: {
-    title: "6 agents went shopping as skeptics on the live site, and found what a 93.8%-accuracy eval set never could",
+    title: "6 agents went shopping as skeptics on the live site, and found what a 93.8%-accuracy eval set had not",
     leadIn: {
       text: "The offline evals looked healthy: 93.8% intent accuracy (n=211), 88.9% retrieval precision@5 (n=92).",
       sourceRef: "style-maitri:intent-accuracy",
@@ -142,7 +142,7 @@ export const styleMaitri: CaseStudy = {
     body: [
       "But those numbers only measure what the eval set happens to ask. To find out what a real, skeptical shopper would experience, 6 independent agents were sent to drive the actual live production site as wedding shoppers would: 3 swept the visual and UX flows, and 3 judged 32 messy, realistic queries as a human, honestly rather than graded against a rubric written in advance.",
       "15 of the 32 responses were judged disappointing, and two were worse than disappointing: a body-shape styling feature fabricated a confident claim about someone's body from a photo that had no person in it at all, and a bridal search ranked children's clothing above adult items in the results.",
-      "The most interesting finding was a consistency bug, not an accuracy bug. When the outfit-board tool can't find matching footwear, its code path correctly tells the shopper \"No women's footwear that match this look in our partner stores yet.\" But the plain-search path handling the exact same missing-inventory situation invents a plausible-sounding recommendation instead, \"pairs well with delicate ankle-strap sandals\", when zero footwear items exist anywhere in the result. Two code paths, same underlying case, one honest and one confabulating. No offline metric was ever going to surface that, because the eval set doesn't know to compare one tool's honesty against another's. Only driving the live product like a real, skeptical user found it.",
+      "The most interesting finding was a consistency bug, not an accuracy bug. When the outfit-board tool can't find matching footwear, its code path correctly tells the shopper \"No women's footwear that match this look in our partner stores yet.\" But the plain-search path handling the exact same missing-inventory situation invents a plausible-sounding recommendation instead, \"pairs well with delicate ankle-strap sandals\", when zero footwear items exist anywhere in the result. Two code paths, same underlying case, one honest and one confabulating. No offline metric had surfaced that, because the eval set doesn't know to compare one tool's honesty against another's. Only driving the live product like a real, skeptical user found it.",
     ],
     sourceRef: "style-maitri:live-audit",
   },
