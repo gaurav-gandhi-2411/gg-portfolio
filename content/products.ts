@@ -69,7 +69,7 @@ export const products: Product[] = [
     slug: "multimodal-fashion-recommender",
     name: "Multimodal Fashion Recommender",
     tagline:
-      "Recommends clothing from a photo of an outfit or a sentence describing one, and finds the same things either way.",
+      "Recommends clothing from a shopper's purchase history, and finds more like any item, using both how it looks and what it is.",
     liveUrl: "https://huggingface.co/spaces/gauravgandhi2411/multimodal-fashion-recommender",
     repoUrl: "https://github.com/gaurav-gandhi-2411/multimodal-fashion-recommender",
     categories: ["vision", "retrieval"],
