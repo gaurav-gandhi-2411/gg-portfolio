@@ -111,12 +111,13 @@ function extractPdfLinkUrls(pdfPath) {
 // "Live", 2026-12-17: this check covered the bridge, not the product). So for every bridge link
 // we also probe the warmup config's healthUrl.
 //
-// "Alive" is deliberately consistent with components/warmup-client.tsx's probe(): the bridge
-// polls healthUrl with mode "no-cors" and counts any completed round trip as up; only a network
-// failure/timeout is "down". We keep that (DNS failure, connection error, timeout = dead) and
-// are one notch stricter on 5xx: a 5xx is dead here, because a Cloud Run service whose backend
-// is broken answers 5xx and the visitor would reach a product that does not work. Any status
-// < 500 (200, 401, 404 ...) means a live process answered.
+// "Alive" here means a final status below 400 (2xx/3xx, after redirects). DNS failure, connection
+// error, timeout, 4xx and 5xx are dead. This is STRICTER than components/warmup-client.tsx's probe():
+// the bridge polls healthUrl with mode "no-cors", cannot see status codes, and so counts any
+// completed round trip as up. The monitor can see them and must: a deleted or migrated Cloud Run
+// service answers 404 at the Google Front End (content/warmup.ts documents that exact failure for
+// the old style-maitri and dealhunter URLs), and a broken one answers 5xx. healthUrl must therefore
+// be an endpoint that returns 2xx when the service is healthy (see style-maitri's /readyz).
 //
 // Timeout = the bridge's own give-up window: failAfterMs = expectedWakeSeconds * 2 * 1000
 // (warmup-client.tsx line "failAfterMs"; WarmupConfig has no failAfterSeconds field). Cold starts
@@ -152,7 +153,7 @@ async function probeBackend(healthUrl, timeoutMs) {
       headers: { "Cache-Control": "no-cache" },
     });
     const ms = Math.round(performance.now() - start);
-    return { ok: res.status < 500, status: res.status, ms };
+    return { ok: res.status < 400, status: res.status, ms };
   } catch (err) {
     const ms = Math.round(performance.now() - start);
     return { ok: false, status: err.name === "TimeoutError" || err.name === "AbortError" ? "timeout" : err.cause?.code ?? err.message, ms };
@@ -209,11 +210,18 @@ function productSlugForUrl(url) {
 }
 const warmupConfigs = parseWarmupConfigs(readFileSync(WARMUP_PATH, "utf8"));
 const bridgeEntries = entries.map((e) => ({ ...e, slug: bridgeSlug(e.url) })).filter((e) => e.slug);
+// A /warmup/ path on an origin we do not recognise would otherwise go silently unprobed.
+const isWarmupPath = (u) => { try { return new URL(u).pathname.startsWith("/warmup/"); } catch { return false; } };
+const unrecognisedBridges = entries.filter((e) => isWarmupPath(e.url) && !bridgeSlug(e.url));
 const backendProblems = []; // { bridgeUrl, slug, reason, healthUrl? }
 const deadBridgeUrls = new Set();
 if (bridgeEntries.length > 0 && warmupConfigs.size === 0) {
   console.error("check-live-link-latency: parsed 0 configs from content/warmup.ts — parser broken?");
   process.exit(1);
+}
+for (const e of unrecognisedBridges) {
+  backendProblems.push({ bridgeUrl: e.url, slug: new URL(e.url).pathname, reason: "unrecognised bridge origin (not in BRIDGE_ORIGINS), backend not probed" });
+  deadBridgeUrls.add(e.url);
 }
 const backendResults = new Map(); // healthUrl -> probe result, so a shared backend is hit once
 for (const b of bridgeEntries) {

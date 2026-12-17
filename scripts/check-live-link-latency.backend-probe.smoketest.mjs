@@ -37,7 +37,7 @@ async function closedPort() {
 }
 
 /** Runs the real checker against a bridge on `site` whose backend is `healthUrl`. */
-async function runChecker(dir, site, healthUrl) {
+async function runChecker(dir, site, healthUrl, opts = {}) {
   const products = join(dir, "products.ts");
   const warmup = join(dir, "warmup.ts");
   const pdf = join(dir, "resume.pdf");
@@ -47,7 +47,8 @@ async function runChecker(dir, site, healthUrl) {
   );
   writeFileSync(
     warmup,
-    `export const warmupConfigs = {\n  demo: {\n    slug: "demo",\n    healthUrl: "${healthUrl}",\n    expectedWakeSeconds: 2,\n  },\n};\n`
+    opts.warmupSrc ??
+      `export const warmupConfigs = {\n  demo: {\n    slug: "demo",\n    healthUrl: "${healthUrl}",\n    expectedWakeSeconds: 2,\n  },\n};\n`
   );
   // Only a link to the always-200 local site, so the résumé check never leaves 127.0.0.1.
   writeFileSync(pdf, `%PDF-1.4\n/URI (${site}/)\n`, "latin1");
@@ -61,7 +62,7 @@ async function runChecker(dir, site, healthUrl) {
         LIVE_LINK_PRODUCTS_PATH: products,
         LIVE_LINK_WARMUP_PATH: warmup,
         LIVE_LINK_RESUME_PDF_PATH: pdf,
-        LIVE_LINK_BRIDGE_ORIGINS: site,
+        LIVE_LINK_BRIDGE_ORIGINS: opts.bridgeOrigins ?? site,
       },
     });
     let stdout = "";
@@ -79,6 +80,8 @@ const backendOk = await listen(200);
 const backend503 = await listen(503);
 const okUrl = `http://127.0.0.1:${backendOk.address().port}/health`;
 const url503 = `http://127.0.0.1:${backend503.address().port}/health`;
+const backend404 = await listen(404);
+const url404 = `http://127.0.0.1:${backend404.address().port}/health`;
 const deadUrl = `http://127.0.0.1:${await closedPort()}/health`;
 
 try {
@@ -92,11 +95,32 @@ try {
     assert.ok(/0 confirmed live/.test(out), `planted (${label}): dead backend was counted as live\n${out}`);
     console.log(`ok: planted dead backend (${label}) -> exit 1, product/bridge/backend named, not counted live`);
   }
+  // 4xx is dead: a deleted/migrated Cloud Run service 404s at the GFE (the monitor can see status
+  // codes, unlike the bridge's no-cors poll).
+  {
+    const r = await runChecker(dir, site, url404);
+    const out = `${r.stdout}\n${r.stderr}`;
+    assert.strictEqual(r.status, 1, `planted (404): expected exit 1, got ${r.status}\n${out}`);
+    assert.ok(out.includes(url404) && out.includes("demo-product"), `planted (404): not named\n${out}`);
+    assert.ok(/0 confirmed live/.test(out), `planted (404): counted as live\n${out}`);
+    console.log("ok: planted 404 backend -> exit 1, named, not counted live");
+  }
+  // Fail closed: unparseable warmup.ts, a bridge slug with no config, and an unrecognised origin.
+  for (const [label, opts] of [
+    ["unparseable warmup.ts", { warmupSrc: "this is not the warmup config\n" }],
+    ["slug with no config", { warmupSrc: `export const c = {\n  other: {\n    slug: "other",\n    healthUrl: "${okUrl}",\n    expectedWakeSeconds: 2,\n  },\n};\n` }],
+    ["unrecognised bridge origin", { bridgeOrigins: "http://bridge-origin-not-listed.invalid" }],
+  ]) {
+    const r = await runChecker(dir, site, okUrl, opts);
+    const out = `${r.stdout}\n${r.stderr}`;
+    assert.strictEqual(r.status, 1, `planted (${label}): expected exit 1, got ${r.status}\n${out}`);
+    console.log(`ok: planted ${label} -> exit 1`);
+  }
   const clean = await runChecker(dir, site, okUrl);
   assert.strictEqual(clean.status, 0, `clean: expected exit 0, got ${clean.status}\n${clean.stdout}\n${clean.stderr}`);
   assert.ok(/1 confirmed live/.test(clean.stdout), `clean: live count not 1\n${clean.stdout}`);
   console.log("ok: clean (bridge 200 + backend 200) -> exit 0");
 } finally {
-  for (const s of [bridge, backendOk, backend503]) s.close();
+  for (const s of [bridge, backendOk, backend503, backend404]) s.close();
 }
 console.log("check-live-link-latency.backend-probe.smoketest: all assertions passed");

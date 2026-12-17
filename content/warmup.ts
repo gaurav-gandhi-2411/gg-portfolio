@@ -40,7 +40,10 @@ export const warmupConfigs: Record<string, WarmupConfig> = {
     // expectedWakeSeconds/sourceNote below are carried over from the pre-migration
     // deployment (same container image) and have NOT been re-measured against this
     // URL -- flagged, not silently presented as current.
-    healthUrl: "https://asa-stylist-api-631709154646.asia-south1.run.app/",
+    // 2026-12-17: `/` returned 404, which the live-link check cannot tell apart from a deleted
+    // service (a removed Cloud Run service also 404s, at the GFE). /readyz is the service's
+    // readiness endpoint (200 measured). The bridge's no-cors poll works the same against it.
+    healthUrl: "https://asa-stylist-api-631709154646.asia-south1.run.app/readyz",
     destinationUrl: "https://stylemaitri.vercel.app",
     repoUrl: "https://github.com/gaurav-gandhi-2411/agentic-shopping-assistant",
     expectedWakeSeconds: 56,
