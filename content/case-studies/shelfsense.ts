@@ -101,9 +101,9 @@ export const shelfsense: CaseStudy = {
     },
   ],
   story: {
-    title: "Caught an evaluation harness reporting the wrong winner, four models that looked better on validation had actually gotten worse",
+    title: "Caught an evaluation harness reporting the wrong winner: four submissions that looked better on validation had actually scored worse",
     body: [
-      "Four new model variants were added late in the project, and every one of them looked like an improvement, on the 28-day validation holdout used to pick a winner before submitting to Kaggle. Then the private leaderboard scores came back, and all four had reversed.",
+      "Late in the project, four submissions (three new model variants and one ensemble) each looked like an improvement on the 28-day validation holdout used to pick a winner before submitting to Kaggle. Then the private leaderboard scores came back, and all four had reversed.",
       "The clearest example: RMSE-MH scored 0.6699 on validation against the tvp=1.3 champion's 0.6860, a clear win on paper. On the private leaderboard, RMSE-MH scored 0.6205 against the champion's 0.5693, a clear loss. The direction of the result flipped depending on which window of time you measured it on.",
       "The root cause wasn't a modeling mistake, it was a measurement mistake: the validation window and the private-leaderboard evaluation window aren't statistically exchangeable, they cover different periods with different demand patterns, so a model that fits one doesn't necessarily generalize to the other. The honest conclusion was that the harness itself was the bug, not the models it was rejecting or accepting. Walk-forward cross-validation (evaluating across multiple rolling time windows instead of one fixed split) became the project's top roadmap item as a direct result.",
     ],
