@@ -5,7 +5,7 @@ import { products } from "../content/products";
  * Intent (written before reading the implementation): on every case-study
  * page, a results value that wraps onto more lines pushes its label down. The
  * value's painted text never overlaps the label beneath it, for any value
- * format, at any width.
+ * format, at any width. The same holds for the proof strip's value/label pairs.
  *
  * This measures the text itself, not a box around it. For a value with a
  * provenance trigger, that is the underlined span inside the trigger button.
@@ -53,6 +53,23 @@ for (const viewport of WIDTHS) {
           .soft(
             valueBox!.y + valueBox!.height,
             `${p.slug} row ${i}: value text bottom vs label top`
+          )
+          .toBeLessThanOrEqual(labelBox!.y + TOLERANCE_PX);
+        checked++;
+      }
+      // The proof strip above the article uses the same trigger, value above label.
+      const items = page.locator("[data-proof-item]");
+      const n = await items.count();
+      for (let i = 0; i < n; i++) {
+        const item = items.nth(i);
+        const valueBox = await textBox(item.locator("[data-proof-value]"));
+        const labelBox = await item.locator("[data-proof-label]").boundingBox();
+        expect(valueBox, `${p.slug} proof ${i} value`).not.toBeNull();
+        expect(labelBox, `${p.slug} proof ${i} label`).not.toBeNull();
+        expect
+          .soft(
+            valueBox!.y + valueBox!.height,
+            `${p.slug} proof ${i}: value text bottom vs label top`
           )
           .toBeLessThanOrEqual(labelBox!.y + TOLERANCE_PX);
         checked++;
