@@ -70,6 +70,9 @@ const KNOWN_NON_PRODUCT_REPOS = new Set([
   "gg-portfolio", // this site
   "mindmeld-payloads", // Warmer's public data mirror; mindmeld itself is private
   "triage-iq-ui", // triage-iq's frontend companion, same product/live URL
+  // adk-tracegauge's companion correctness suite (GG decision B, 2026-12-18): shown as two
+  // scorecard rows + a link on adk-tracegauge's case study, not as its own card.
+  "adk-cost-correctness",
   "gaurav-gandhi-2411", // GitHub profile README repo: support repo, not a product (issue #122)
 ]);
 
