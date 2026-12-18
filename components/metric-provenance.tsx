@@ -230,13 +230,21 @@ export function MetricProvenance({
 
   return (
     <span ref={wrapperRef} className={cn("group/prov inline-block", selfAnchor && "relative")}>
+      {/* Tap target: min-h-11 keeps the box at 44px or more. -my-2.5 stops
+       * that padding from adding layout height, and py-2.5 is what makes the
+       * cancellation exact. Layout height is the box minus 20px, so the
+       * padding has to supply those 20px. Without py-2.5, a value that wraps
+       * past 44px still loses 20px of layout height, and the next element
+       * (a results label, a stat caption) is pulled up under its last line.
+       * That was live on wrapped stat values at 390px; see
+       * e2e/results-value-overlap.spec.ts. */}
       <button
         ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpenProvenance(open ? null : panelId)}
-        className="focus-visible:outline-ring -my-2.5 inline-flex min-h-11 min-w-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="focus-visible:outline-ring -my-2.5 inline-flex min-h-11 min-w-11 items-center py-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {/* A plain inline span, not part of the button's own inline-flex
          * layout: text-decoration on an inline-flex box only reliably
