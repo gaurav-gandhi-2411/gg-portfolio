@@ -251,7 +251,11 @@ export const products: Product[] = [
       note: "owner decision to stop running it; the 2026-11-01 health checks found backend and frontend down",
     },
     repoUrl: "https://github.com/gaurav-gandhi-2411/expense-tracker",
-    categories: ["forecasting"],
+    // 2026-12-18 (GG decision D): llm-agents restored. Free-text entries are
+    // parsed by an LLM (expense-tracker app/parser.py:35-36,59 calling the
+    // Groq client at app/llm.py:8,55 @ 96fe738). Retrieval stays off, per
+    // provenance.md's q27-d45 entry. See its expense-tracker:llm-category row.
+    categories: ["forecasting", "llm-agents"],
     techChips: ["Groq", "Prophet", "IsolationForest"],
     metric: refreshableMetric("expense-tracker:tests"),
   },

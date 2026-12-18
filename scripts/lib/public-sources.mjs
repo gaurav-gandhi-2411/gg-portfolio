@@ -15,7 +15,22 @@ const separation = { label: "mindmeld-payloads evals/warmer/embedding_separation
 const card = { label: "HF model card hinglish-relatedness-sbert README", url: CARD };
 const bench = { label: "HF dataset card hinglish-relatedness-benchmark README", url: BENCH };
 
+// adk-cost-correctness scorecards (GG decision B, 2026-12-18): shown on adk-tracegauge's case study,
+// but sourced in a DIFFERENT public repo than CASE_STUDY_REPO["adk-tracegauge"], so the repo-path
+// check would fetch the wrong repo. Pinned to the suite commit the site quotes (df21da3): the
+// scorecards are dated, verbatim run outputs, so later runs must not silently re-target the claim.
+const ACC = "https://raw.githubusercontent.com/gaurav-gandhi-2411/adk-cost-correctness/df21da3b8b98647f253523d12068fce6e2f02df3/scorecards";
+const accTracegauge = {
+  label: "adk-cost-correctness scorecards/2026-12-14_adk-tracegauge_0.11.1_adk-2.15.1_15cases.md @ df21da3",
+  url: `${ACC}/2026-12-14_adk-tracegauge_0.11.1_adk-2.15.1_15cases.md`,
+};
+const accFinops = {
+  label: "adk-cost-correctness scorecards/2026-12-14_adk-finops_1.1.0_adk-2.15.1_15cases_2.5-cases-updated.md @ df21da3",
+  url: `${ACC}/2026-12-14_adk-finops_1.1.0_adk-2.15.1_15cases_2.5-cases-updated.md`,
+};
 export const PUBLIC_CLAIM_SOURCES = {
+  "adk-tracegauge|adk-cost-correctness:adk-tracegauge-0.11.1": [accTracegauge],
+  "adk-tracegauge|adk-cost-correctness:adk-finops-1.1.0": [accFinops],
   "warmer|warmer:hinglish-fix": [final, preFix, card],
   "warmer|warmer:hinglish-baseline": [preFix],
   "warmer|warmer:embedding-separation": [separation],

@@ -206,7 +206,7 @@
       "note": "Split 2026-08-13 into one entry per model family. The former single entry's value was a RANGE spanning three table rows (lines 95-97), so no single line could anchor it. The range itself is the observed SPREAD of point estimates across three model families -- it is not a confidence interval, and is not cited as a value anywhere because it appears on no line of the source. Each family's own CI is in the source rows and each excludes zero. This entry pins the qwen2.5:7b point estimate at line 97. "
     },
     "reclaim:honesty-arc": {
-      "label": "Exact-duplicate reclaimable estimate, corrected as real safety bugs were found",
+      "label": "Exact-duplicate reclaimable estimate, corrected as real correctness bugs were found",
       "value": "~48GB → 23.09GB → 4.26GB → 3.92GB, never corrected upward",
       "repo": "gaurav-gandhi-2411/reclaim",
       "source_file": "docs/CASE_STUDY.md",
