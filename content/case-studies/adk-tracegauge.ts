@@ -135,6 +135,18 @@ export const adkTracegauge: CaseStudy = {
       sourceRef: "adk-tracegauge:real-cv",
     },
     {
+      label: "adk-cost-correctness suite: adk-tracegauge 0.11.1, 15 graded cases, google-adk 2.15.1",
+      value: "7 PASS / 8 INCOMPLETE / 0 FAIL",
+      detail: "scored 2026-12-14 from the suite's lockfile. Disclosure: I wrote this suite and I maintain adk-tracegauge, so this is my own tool on my own test suite",
+      sourceRef: "adk-cost-correctness:adk-tracegauge-0.11.1",
+    },
+    {
+      label: "adk-cost-correctness suite: adk-finops 1.1.0, another maintainer's tool, same 15 cases",
+      value: "8 PASS / 5 INCOMPLETE / 2 FAIL",
+      detail: "scored 2026-12-14 on google-adk 2.15.1 from the same lockfile. Disclosure: the suite is mine and I maintain adk-tracegauge, the tool in the row above",
+      sourceRef: "adk-cost-correctness:adk-finops-1.1.0",
+    },
+    {
       label: "Supported Python versions, each on its own CI leg",
       headline: true,
       value: "3.10 through 3.14",
@@ -167,6 +179,10 @@ export const adkTracegauge: CaseStudy = {
     {
       label: "Source on GitHub",
       href: "https://github.com/gaurav-gandhi-2411/adk-tracegauge",
+    },
+    {
+      label: "adk-cost-correctness, the suite behind the two scorecard rows (mine)",
+      href: "https://github.com/gaurav-gandhi-2411/adk-cost-correctness",
     },
     {
       label: "Google's Agent Development Kit",
