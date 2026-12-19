@@ -4,9 +4,20 @@
 // work or passes vacuously, so the cases below pin both directions plus every fail-closed edge.
 
 import assert from "node:assert";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { detect, isGuarded, lockKeyToName, DEFAULT_CONFIG_PATH } from "./detect.mjs";
-import { evaluateProbe, pickPreviewDeployment, validatePreviewUrl } from "./preview.mjs";
+import {
+  chooseReusablePreview,
+  evaluateProbe,
+  isIgnoredBuildSkip,
+  parseWatchedPathspecs,
+  pickPreviewDeployment,
+  validatePreviewUrl,
+  watchedTreeIdentical,
+} from "./preview.mjs";
 
 const patterns = JSON.parse(readFileSync(DEFAULT_CONFIG_PATH, "utf8")).packages;
 
@@ -137,5 +148,74 @@ assert.strictEqual(evaluateProbe(200, "<html>").ok, false);
 assert.strictEqual(evaluateProbe(200, JSON.stringify({ answer: "  ", citations: [{ a: 1 }], refused: false })).ok, false);
 assert.strictEqual(evaluateProbe(200, JSON.stringify({ answer: "hi", citations: [], refused: false })).ok, false);
 assert.strictEqual(evaluateProbe(500, good).ok, false); // a 500 with a pretty body is still red
+
+// --- reuse of an earlier preview when Vercel skipped the head (Ignored Build Step) ---
+// Spec: the guard may probe an earlier preview of this PR only when the head's own preview was
+// skipped by the Ignored Build Step AND every file the ignore step treats as build-relevant
+// (its WATCHED pathspecs) is identical between that earlier commit and the head. Anything else
+// fails closed.
+{
+  const watched = parseWatchedPathspecs(readFileSync(new URL("../vercel-ignore.sh", import.meta.url), "utf8"));
+  for (const p of ["app", "components", "lib", "content", "public", "package.json", "package-lock.json"]) {
+    assert.ok(watched.includes(p), `WATCHED parsed from vercel-ignore.sh must include ${p}`);
+  }
+  assert.throws(() => parseWatchedPathspecs("echo no pathspec here\n"));
+  assert.throws(() => parseWatchedPathspecs('WATCHED="app"\nWATCHED="lib"\n'));
+  assert.throws(() => parseWatchedPathspecs('WATCHED=""\n'));
+
+  const skip = { context: "Vercel", state: "success", description: "Canceled by Ignored Build Step" };
+  assert.strictEqual(isIgnoredBuildSkip([skip]), true);
+  assert.strictEqual(isIgnoredBuildSkip([{ context: "Vercel", state: "pending", description: "Vercel is deploying your app" }, skip]), false); // newest Vercel status wins
+  assert.strictEqual(isIgnoredBuildSkip([{ context: "Vercel", state: "success", description: "Deployment has completed" }]), false);
+  assert.strictEqual(isIgnoredBuildSkip([{ context: "other", state: "success", description: "Canceled by Ignored Build Step" }]), false);
+  assert.strictEqual(isIgnoredBuildSkip([]), false);
+
+  const okPick = { kind: "success", url: "https://a-b.vercel.app" };
+  assert.deepStrictEqual(
+    chooseReusablePreview([
+      { sha: "c3", identical: false, pick: okPick }, // different build inputs: never reused
+      { sha: "c2", identical: true, pick: { kind: "pending", detail: "x" } }, // no finished preview
+      { sha: "c1", identical: true, pick: okPick },
+    ]),
+    { kind: "success", url: okPick.url, sha: "c1" }
+  );
+  assert.strictEqual(chooseReusablePreview([{ sha: "c1", identical: false, pick: okPick }]).kind, "failed");
+  assert.strictEqual(chooseReusablePreview([{ sha: "c1", identical: true, pick: { kind: "failed", detail: "x" } }]).kind, "failed");
+  assert.strictEqual(chooseReusablePreview([]).kind, "failed");
+
+  // Real git: identical watched tree is reusable; a one-line app change is not.
+  const dir = mkdtempSync(join(tmpdir(), "ask-guard-"));
+  const git = (...a) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" }).trim();
+  const put = (rel, text) => {
+    mkdirSync(join(dir, dirname(rel)), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  };
+  const commit = (msg) => {
+    git("add", "-A");
+    git("-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-q", "-m", msg);
+    return git("rev-parse", "HEAD");
+  };
+  try {
+    git("init", "-q");
+    put("app/page.tsx", "export default function P() { return null; }\n");
+    put("package.json", '{"name":"x"}\n');
+    put("e2e/home.spec.ts-snapshots/home.png", "png-1");
+    const previewed = commit("previewed");
+    put("e2e/home.spec.ts-snapshots/home.png", "png-2");
+    put("docs/note.md", "doc\n");
+    put("lib/util.test.ts", "test only\n");
+    const baselinesOnly = commit("baselines + docs + unit test");
+    assert.strictEqual(watchedTreeIdentical(dir, previewed, baselinesOnly, watched), true);
+    put("app/page.tsx", "export default function P() { return 1; }\n");
+    const appChange = commit("one-line app change");
+    assert.strictEqual(watchedTreeIdentical(dir, previewed, appChange, watched), false);
+    put("app/page.tsx", "export default function P() { return null; }\n");
+    put("package.json", '{"name":"y"}\n');
+    assert.strictEqual(watchedTreeIdentical(dir, previewed, commit("package.json change"), watched), false);
+    assert.throws(() => watchedTreeIdentical(dir, previewed, "0".repeat(40), watched)); // unknown commit: error, not "identical"
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 console.log("ask-guard smoketest OK");

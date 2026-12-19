@@ -8,7 +8,8 @@
 // vercel.app URL, a non-200, a non-JSON body, a refusal, an empty answer or zero citations all
 // exit non-zero. "Could not verify" is never a pass.
 
-import { appendFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { computeVerdict } from "../chatbot/canary-verdict.mjs";
 
@@ -40,6 +41,60 @@ export function pickPreviewDeployment(deployments, statusesById) {
     return { kind: "failed", detail: `deployment ${newest.id} state=${latest.state}` };
   }
   return { kind: "pending", detail: `deployment ${newest.id} state=${latest.state}` };
+}
+
+/**
+ * The build-relevant pathspecs, read from scripts/vercel-ignore.sh's WATCHED line so the guard
+ * and the ignore step can never disagree about which files can change the built site.
+ * Throws unless there is exactly one non-empty WATCHED="..." assignment (rule 98a).
+ * @param {string} shText
+ * @returns {string[]}
+ */
+export function parseWatchedPathspecs(shText) {
+  const matches = [...shText.matchAll(/^WATCHED="([^"]*)"\s*$/gm)];
+  if (matches.length !== 1) throw new Error(`expected one WATCHED= line in vercel-ignore.sh, found ${matches.length}`);
+  const specs = matches[0][1].split(/\s+/).filter(Boolean);
+  if (specs.length === 0) throw new Error("WATCHED in vercel-ignore.sh is empty");
+  return specs;
+}
+
+/**
+ * True when the newest "Vercel" commit status says the build was skipped by the Ignored Build
+ * Step (vercel-ignore.sh exited 0). Statuses are newest first, as the API returns them.
+ * @param {Array<{context?:string,state?:string,description?:string}>} statuses
+ */
+export function isIgnoredBuildSkip(statuses) {
+  const newest = statuses.find((s) => s.context === "Vercel");
+  return Boolean(newest && newest.state === "success" && /Ignored Build Step/i.test(newest.description ?? ""));
+}
+
+/**
+ * Whether every WATCHED file is identical between two commits (`git diff --quiet` exit 0).
+ * Exit 1 = they differ; any other outcome (unknown commit, git failure) throws: never "identical".
+ */
+export function watchedTreeIdentical(cwd, a, b, pathspecs) {
+  try {
+    execFileSync("git", ["-C", cwd, "diff", "--quiet", a, b, "--", ...pathspecs], { stdio: "pipe" });
+    return true;
+  } catch (err) {
+    if (err.status === 1) return false;
+    throw new Error(`git diff ${a} ${b} failed (exit ${err.status}): ${String(err.stderr ?? "").trim()}`);
+  }
+}
+
+/**
+ * Candidates newest first: {sha, identical, pick}. The first one whose WATCHED tree is identical
+ * to the head AND whose own preview succeeded wins; a non-identical commit is never reused.
+ * @returns {{kind:"success",url:string,sha:string}|{kind:"failed",detail:string}}
+ */
+export function chooseReusablePreview(candidates) {
+  for (const c of candidates) {
+    if (c.identical && c.pick?.kind === "success") return { kind: "success", url: c.pick.url, sha: c.sha };
+  }
+  return {
+    kind: "failed",
+    detail: `no earlier commit in this PR has both an identical build-relevant tree and a successful preview (${candidates.length} checked)`,
+  };
 }
 
 /** Accept only an https *.vercel.app origin; returns the origin or throws. */
@@ -85,23 +140,40 @@ async function waitForPreview() {
     return res.json();
   };
   const deadline = Date.now() + timeoutMs;
-  let last = "";
-  for (;;) {
-    const deployments = await api(`deployments?sha=${SHA}&per_page=100`);
+  const previewFor = async (sha) => {
+    const deployments = await api(`deployments?sha=${sha}&per_page=100`);
     const statusesById = {};
     for (const d of deployments) {
       if (/^preview/i.test(d.environment ?? "")) {
         statusesById[d.id] = await api(`deployments/${d.id}/statuses?per_page=10`);
       }
     }
-    const pick = pickPreviewDeployment(deployments, statusesById);
+    return { deployments, pick: pickPreviewDeployment(deployments, statusesById) };
+  };
+  const emit = (origin) => {
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `preview_url=${origin}\n`);
+  };
+  let last = "";
+  for (;;) {
+    const { deployments, pick } = await previewFor(SHA);
     if (pick.kind === "success") {
       const origin = validatePreviewUrl(pick.url);
       console.log(`preview ready: ${origin}`);
-      if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `preview_url=${origin}\n`);
+      emit(origin);
       return;
     }
     if (pick.kind === "failed") throw new Error(`PREVIEW_FAILED: ${pick.detail}`);
+    // Vercel will never build this head: vercel-ignore.sh skipped it because no build-relevant
+    // file changed since the branch's previous deployment. Reuse an earlier preview of this PR
+    // only if its build-relevant tree is identical to the head's; the live probe still runs.
+    if (deployments.length === 0 && isIgnoredBuildSkip(await api(`commits/${SHA}/statuses?per_page=100`))) {
+      const reused = await reuseIdenticalPreview(SHA, previewFor);
+      if (reused.kind !== "success") throw new Error(`PREVIEW_REUSE_FAILED: head skipped by Ignored Build Step; ${reused.detail}`);
+      const origin = validatePreviewUrl(reused.url);
+      console.log(`head ${SHA} skipped by Ignored Build Step; REUSING preview of ${reused.sha} (build-relevant tree identical to head): ${origin}`);
+      emit(origin);
+      return;
+    }
     if (pick.detail !== last) console.log(`waiting: ${pick.detail}`);
     last = pick.detail;
     if (Date.now() + intervalMs > deadline) {
@@ -111,6 +183,30 @@ async function waitForPreview() {
     }
     await new Promise((r) => setTimeout(r, intervalMs));
   }
+}
+
+/**
+ * Candidates are this PR's own commits (first-parent, merge-base..head, newest first, at most
+ * 30), compared against the head with vercel-ignore.sh's WATCHED pathspecs. Needs BASE_SHA and a
+ * full-history checkout (the workflow uses fetch-depth: 0).
+ */
+async function reuseIdenticalPreview(headSha, previewFor) {
+  const { BASE_SHA } = process.env;
+  if (!BASE_SHA) return { kind: "failed", detail: "BASE_SHA is not set, so the PR's commits cannot be bounded" };
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const watched = parseWatchedPathspecs(readFileSync(new URL("../vercel-ignore.sh", import.meta.url), "utf8"));
+  const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8" }).trim();
+  const mb = git("merge-base", BASE_SHA, headSha);
+  const shas = git("rev-list", "--first-parent", "--max-count=31", `${mb}..${headSha}`)
+    .split("\n")
+    .filter((s) => s && s !== headSha);
+  const candidates = [];
+  for (const sha of shas) {
+    const identical = watchedTreeIdentical(root, sha, headSha, watched);
+    candidates.push({ sha, identical, pick: identical ? (await previewFor(sha)).pick : { kind: "pending", detail: "not identical" } });
+    console.log(`candidate ${sha}: build-relevant tree ${identical ? "IDENTICAL" : "differs"}${identical ? `, preview ${candidates.at(-1).pick.kind}` : ""}`);
+  }
+  return chooseReusablePreview(candidates);
 }
 
 async function probe(origin) {
