@@ -17,6 +17,11 @@
 #   deployment for the head SHA, then POST the chat-canary's question to <preview>/api/chat and
 #   require HTTP 200 + grounded, non-empty answer. Timeout, ambiguity, failed deployment, any
 #   non-200 or refusal = red (rule 98a: could not verify means deny).
+# - Exception, 2026-12-19 (GG decision C): when Vercel skipped the head's preview via the Ignored
+#   Build Step, the guard may probe an earlier preview of the SAME PR, but only if every file that
+#   scripts/vercel-ignore.sh treats as build-relevant (its WATCHED pathspecs, read from that file)
+#   is identical between that commit and the head. Otherwise it fails closed. (#411 sat red: a
+#   baseline-only head commit is never built, so the guard waited for a preview that never came.)
 # - Previews are publicly reachable (curl-verified): no protection-bypass secret. Job name is the
 #   stable required-check context.
 
@@ -88,6 +93,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Bounds the commits an Ignored-Build-Step head may reuse a preview from (preview.mjs).
+          BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
         run: node scripts/ask-guard/preview.mjs wait-preview
 
       - name: Live /ask request against the preview
