@@ -1,0 +1,190 @@
+# Monthly: does mindmeld's e2e-web-wasm suite pass on the LATEST stable Chrome? If yes, open an
+# issue proposing to remove the Chrome 158 pin in mindmeld's e2e-web.yml (mindmeld #96). If not,
+# do nothing.
+#
+# WHY: #96 pinned Chrome 158 because 159.0.8154.58 hung every wasm `flutter drive` (2026-12-18).
+# A pin that nobody re-checks becomes permanent. This re-checks monthly at zero cost (public
+# repos). GG decision E, 2026-12-19.
+#
+# WHY IT LIVES HERE and not in mindmeld: GitHub disables scheduled workflows in a public repo
+# after 60 days without repository activity. This repo gets weekly bot activity.
+#
+# The test steps mirror the e2e-web-wasm job in mindmeld's e2e-web.yml with
+# `chrome-version: stable`; keep them in step when that job changes. A hang hits the 22-minute
+# timeout and counts as a failure.
+#
+# Proposal: an issue only. This repo's GITHUB_TOKEN cannot push to mindmeld, so no branch or PR
+# is created. The issue goes to mindmeld if the secret MINDMELD_ISSUES_TOKEN (issues: write on
+# mindmeld) exists, otherwise to this repo. One issue per Chrome version (any state).
+#
+# Dispatch: propose=false (the default) tests Chrome only. To really open the issue from a
+# dispatch, set propose=true and dry_run=false. skip_test=true together with dry_run=true skips
+# the Chrome test and exercises the issue path alone.
+
+name: Warmer Chrome unpin canary (wasm)
+
+on:
+  schedule:
+    - cron: "41 5 3 * *"
+  workflow_dispatch:
+    inputs:
+      propose:
+        description: "If the suite passes on latest Chrome, run the issue job"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Print the issue instead of opening it"
+        type: boolean
+        default: true
+      skip_test:
+        description: "Skip the Chrome test and run the issue job (only honoured with dry_run)"
+        type: boolean
+        default: false
+  # A PR touching this file runs the real Chrome test and a dry run of the issue job.
+  pull_request:
+    paths:
+      - .github/workflows/warmer-chrome-canary.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warmer-chrome-canary
+  cancel-in-progress: false
+
+jobs:
+  wasm-on-latest-chrome:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_test && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    outputs:
+      chrome_version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: gaurav-gandhi-2411/mindmeld
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: '3.44.2'
+
+      - name: flutter pub get
+        working-directory: app
+        run: flutter pub get
+
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
+          install-chromedriver: true
+
+      - name: Record Chrome version
+        id: ver
+        run: |
+          v=$("${{ steps.chrome.outputs.chrome-path }}" --version | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)
+          echo "Chrome under test: $v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Start chromedriver
+        run: |
+          "${{ steps.chrome.outputs.chromedriver-path }}" --port=4444 &
+          sleep 2
+          curl -sf http://localhost:4444/status
+
+      - name: Run integration_test/app_test.dart on WASM
+        working-directory: app
+        run: |
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/app_test.dart \
+            -d web-server \
+            --browser-name=chrome \
+            --chrome-binary="${{ steps.chrome.outputs.chrome-path }}" \
+            --web-port=7359 \
+            --wasm
+
+      - name: Run integration_test/first_session_test.dart on WASM
+        working-directory: app
+        run: |
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/first_session_test.dart \
+            -d web-server \
+            --browser-name=chrome \
+            --chrome-binary="${{ steps.chrome.outputs.chrome-path }}" \
+            --web-port=7360 \
+            --wasm
+
+  propose-unpin:
+    needs: wasm-on-latest-chrome
+    # A PR (and a skip_test dry run) reaches this job whatever the test did, always in dry-run
+    # mode, so the issue path is provable while Chrome is still broken.
+    if: >-
+      ${{ !cancelled() && (
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && inputs.skip_test && inputs.dry_run) ||
+      (needs.wasm-on-latest-chrome.result == 'success' &&
+      (github.event_name == 'schedule' || inputs.propose))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.MINDMELD_ISSUES_TOKEN || github.token }}
+      TARGET: ${{ secrets.MINDMELD_ISSUES_TOKEN != '' && 'gaurav-gandhi-2411/mindmeld' || github.repository }}
+      CHROME: ${{ needs.wasm-on-latest-chrome.outputs.chrome_version }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      DRY_RUN: ${{ github.event_name == 'pull_request' && 'true' || (github.event_name == 'schedule' && 'false' || inputs.dry_run) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: gaurav-gandhi-2411/mindmeld
+          persist-credentials: false
+
+      - name: Open the unpin issue
+        run: |
+          set -euo pipefail
+          echo "dry_run=$DRY_RUN target=$TARGET"
+          f=.github/workflows/e2e-web.yml
+          if [[ ! -f "$f" ]]; then
+            echo "::error::$f not found in mindmeld"; exit 1
+          fi
+          if [[ "$(grep -c '^          chrome-version: 158$' "$f")" != "1" ]]; then
+            echo "The pin line is not present exactly once (already unpinned, or the job changed). Nothing to do."
+            exit 0
+          fi
+          version="$CHROME"
+          if [[ -z "$version" ]]; then
+            if [[ "$DRY_RUN" != "true" ]]; then
+              echo "::error::no Chrome version from the test job"; exit 1
+            fi
+            version="0.0.0.0-dry-run"
+          fi
+          export TITLE="ci(e2e-web-wasm): unpin Chrome (latest stable $version passes)"
+          existing=$(gh issue list --repo "$TARGET" --state all --search "\"$TITLE\" in:title" \
+            --json number,title --jq "[.[] | select(.title == env.TITLE)] | length")
+          if [[ "$existing" != "0" ]]; then
+            echo "An issue titled '$TITLE' already exists in $TARGET ($existing). Nothing to do."; exit 0
+          fi
+          body=$(printf '%s\n' \
+            "Chrome unpin canary run $RUN_URL: both wasm integration suites passed on Chrome $version." \
+            "" \
+            "In gaurav-gandhi-2411/mindmeld, \`.github/workflows/e2e-web.yml\`, job \`e2e-web-wasm\`, change one line (mindmeld #96's pin):" \
+            "" \
+            "\`\`\`diff" \
+            "-          chrome-version: 158" \
+            "+          chrome-version: stable" \
+            "\`\`\`" \
+            "" \
+            "Also update the job's pin comment in the same PR." \
+            "" \
+            "Opened automatically by \`.github/workflows/warmer-chrome-canary.yml\` in gaurav-gandhi-2411/gg-portfolio.")
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "DRY RUN: would open issue in $TARGET titled: $TITLE"
+            echo "--- body ---"; echo "$body"
+            exit 0
+          fi
+          gh issue create --repo "$TARGET" --title "$TITLE" --body "$body"

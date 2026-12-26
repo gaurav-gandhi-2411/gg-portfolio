@@ -1,0 +1,92 @@
+# Opens one reminder issue when the Warmer (mindmeld) epoch-2 secret schedule is about to run out.
+#
+# WHY: epoch 2 (mindmeld generator/config.py EPOCH2_START = 2026-12-18) has 180 pairs and cycles
+# on 2027-06-16, which would repeat a secret within 365 days. An epoch 3 has to be generated,
+# reviewed and published before then (GG decision E, 2026-12-19). Zero cost: public repo.
+#
+# WHY IT LIVES HERE and not in mindmeld: GitHub disables scheduled workflows in a public repo
+# after 60 days without repository activity, and mindmeld can easily be that quiet until May.
+# This repo gets weekly bot activity.
+#
+# WHERE THE ISSUE GOES: this repo's GITHUB_TOKEN cannot write to mindmeld, and there is no
+# cross-repo token today. If the secret MINDMELD_ISSUES_TOKEN (issues: write on mindmeld) is
+# added, the issue is opened in mindmeld; until then it is opened here.
+#
+# A cron cannot pin a year, so it runs daily and acts on OPEN_ON or the first run after it
+# (scheduled runs can be skipped under load), and only if no issue with TITLE exists yet in any
+# state. That makes it idempotent: it opens the issue exactly once.
+# Dry run (dispatch, or any PR touching this file): `today` simulates the date and nothing is
+# created. To re-arm for epoch 3's own end, change OPEN_ON and TITLE.
+
+name: Warmer epoch runway reminder
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      today:
+        description: "Simulate this date (YYYY-MM-DD); empty = real UTC date"
+        type: string
+        default: ""
+      dry_run:
+        description: "Report what would happen; create nothing"
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - .github/workflows/warmer-epoch-reminder.yml
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: warmer-epoch-reminder
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.MINDMELD_ISSUES_TOKEN || github.token }}
+      TARGET: ${{ secrets.MINDMELD_ISSUES_TOKEN != '' && 'gaurav-gandhi-2411/mindmeld' || github.repository }}
+      OPEN_ON: "2027-05-17"
+      TITLE: "Warmer: third puzzle set needed before 2027-06-16"
+      # A PR run always simulates OPEN_ON in dry-run mode, so the PR proves the "open" path.
+      TODAY_IN: ${{ github.event_name == 'pull_request' && '2027-05-17' || inputs.today }}
+      DRY_RUN: ${{ github.event_name == 'pull_request' && 'true' || (github.event_name == 'schedule' && 'false' || inputs.dry_run) }}
+    steps:
+      - name: Open the epoch-3 reminder issue when due
+        run: |
+          set -euo pipefail
+          today="${TODAY_IN:-$(date -u +%F)}"
+          if ! [[ "$today" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::today must be YYYY-MM-DD, got '$today'"; exit 1
+          fi
+          echo "today=$today open_on=$OPEN_ON dry_run=$DRY_RUN target=$TARGET"
+          if [[ "$today" < "$OPEN_ON" ]]; then
+            echo "Not due yet ($today < $OPEN_ON). Nothing to do."; exit 0
+          fi
+          existing=$(gh issue list --repo "$TARGET" --state all --search "\"$TITLE\" in:title" \
+            --json number,title --jq "[.[] | select(.title == env.TITLE)] | length")
+          if [[ "$existing" != "0" ]]; then
+            echo "An issue titled '$TITLE' already exists in $TARGET ($existing). Nothing to do."; exit 0
+          fi
+          body=$(printf '%s\n' \
+            "Epoch 2 of the Warmer secret schedule (180 pairs from 2026-12-18) cycles on **2027-06-16**." \
+            "After that date \`secret_for_date\` repeats epoch-2 secrets within 365 days." \
+            "" \
+            "Before 2027-06-16, in gaurav-gandhi-2411/mindmeld:" \
+            "1. Generate and select epoch-3 pairs and clues (same process and checks as \`generator/evals/secrets_v2/README.md\`)." \
+            "2. Add \`EPOCH3_START\` + \`secrets_{lang}_v3.txt\` / \`clues-{lang}-v3.txt\`; every earlier date must stay byte-identical." \
+            "3. Build and publish payloads from 2027-06-16 to mindmeld-payloads (\`build.py --start-date 2027-06-16 --days N\`)." \
+            "" \
+            "Opened automatically by \`.github/workflows/warmer-epoch-reminder.yml\` in gaurav-gandhi-2411/gg-portfolio on $today.")
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "DRY RUN: would open issue in $TARGET titled: $TITLE"
+            echo "--- body ---"; echo "$body"
+            exit 0
+          fi
+          gh issue create --repo "$TARGET" --title "$TITLE" --body "$body"
