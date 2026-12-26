@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { blogPosts } from "@/content/blog";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 import { CATEGORIES } from "@/content/types";
@@ -42,6 +43,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${siteUrl}/work/${slug}`,
       lastModified: new Date(),
       changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+    {
+      url: `${siteUrl}/blog`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    ...blogPosts.map((post) => ({
+      url: `${siteUrl}/blog/${post.slug}`,
+      lastModified: new Date(`${post.date}T00:00:00Z`),
+      changeFrequency: "yearly" as const,
       priority: 0.6,
     })),
   ];

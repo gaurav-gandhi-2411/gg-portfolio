@@ -1,0 +1,134 @@
+/* Blog post body — the elements lib/blog.ts renders from Markdown.
+ *
+ * Every value is a site token, and every choice copies what a case study
+ * already does (components/case-study-page.tsx) so a post reads as the same
+ * kind of page: paragraphs are text-base/leading-relaxed in muted-foreground,
+ * h2s are the case-study heading's font, size and weight (left-aligned here
+ * because a long-form section heading is read, not scanned), and links are
+ * components/inline-link.tsx's treatment. Light and dark both come from the
+ * tokens: nothing below names a colour. */
+
+.blog-prose {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  line-height: 1.625;
+}
+
+.blog-prose > :first-child {
+  margin-top: 0;
+}
+
+.blog-prose p,
+.blog-prose ul,
+.blog-prose ol {
+  margin-top: var(--space-4);
+}
+
+.blog-prose h2 {
+  margin-top: var(--space-14);
+  scroll-margin-top: 6rem;
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--text-title--line-height);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.blog-prose h3 {
+  margin-top: var(--space-10);
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+}
+
+.blog-prose strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.blog-prose em {
+  font-style: italic;
+}
+
+.blog-prose ul {
+  list-style: disc;
+  padding-left: var(--space-5);
+}
+
+.blog-prose ol {
+  list-style: decimal;
+  padding-left: var(--space-5);
+}
+
+.blog-prose li + li {
+  margin-top: var(--space-2);
+}
+
+.blog-prose li::marker {
+  color: var(--border);
+}
+
+.blog-prose a {
+  color: var(--foreground);
+  text-decoration-line: underline;
+  text-decoration-color: var(--border);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  /* A bare URL is one unbreakable word; at 360px it would push the page
+   * sideways (e2e/no-horizontal-overflow.spec.ts walks every sitemap route). */
+  overflow-wrap: anywhere;
+  transition: text-decoration-color var(--dur-base) var(--ease-out-soft);
+}
+
+.blog-prose a:hover,
+.blog-prose a:focus-visible {
+  text-decoration-color: var(--accent);
+}
+
+.blog-prose a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.blog-prose code {
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  padding: 0.125em 0.375em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.blog-prose pre {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  padding: var(--space-4);
+}
+
+.blog-prose pre code {
+  background: none;
+  padding: 0;
+  overflow-wrap: normal;
+}
+
+.blog-prose hr {
+  margin-top: var(--space-12);
+  margin-bottom: var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blog-prose a {
+    transition: none;
+  }
+}
