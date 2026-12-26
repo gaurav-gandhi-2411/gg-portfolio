@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-11-02",
+  "updated_at": "2026-12-21",
   "products": {
     "triageiq": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "TriageIQ",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -11,13 +11,13 @@
       "demoUrl": null
     },
     "warmer": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "liveUrl": "https://playwarmer.vercel.app/",
       "httpStatus": 200,
       "demoUrl": null
     },
     "multimodal-fashion-recommender": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "Multimodal Fashion Recommender",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -27,7 +27,7 @@
       "demoUrl": null
     },
     "style-maitri": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "Agentic Shopping Assistant",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -36,7 +36,7 @@
       "demoUrl": null
     },
     "shelfsense": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "ShelfSense-M5",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -44,26 +44,27 @@
       "demoUrl": null
     },
     "aetherart": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "AetherArt",
       "repoVisibility": "public",
       "repoArchived": false,
-      "liveUrl": "https://gaurav-gandhi.vercel.app/warmup/aetherart",
+      "liveUrl": null,
       "httpStatus": 200,
       "demoUrl": "https://aetherart-demo-473907703523.us-central1.run.app",
       "demoStatus": 503
     },
     "agentgauge": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "AgentGauge",
       "repoVisibility": "public",
       "repoArchived": false,
       "liveUrl": null,
-      "demoUrl": null,
-      "pypiPresence": 200
+      "demoUrl": "https://github.com/gaurav-gandhi-2411/agentgauge/blob/main/agentgauge/demo/PROVENANCE.md",
+      "pypiPresence": 200,
+      "demoStatus": 200
     },
     "reclaim": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "Reclaim",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -72,7 +73,7 @@
       "demoUrl": null
     },
     "reviewiq": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "review-iq",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -82,7 +83,7 @@
       "demoStatus": 200
     },
     "gold-rate-tracker": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "Gold Rate Tracker",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -91,7 +92,7 @@
       "demoUrl": null
     },
     "dealhunter": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "DealHunter — Agentic Flight Search",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -100,7 +101,7 @@
       "demoUrl": null
     },
     "tracegauge": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "tracegauge",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -110,7 +111,7 @@
       "demoStatus": 200
     },
     "adk-tracegauge": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "adk-tracegauge",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -120,7 +121,7 @@
       "demoStatus": 200
     },
     "expense-tracker": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "expense-tracker",
       "repoVisibility": "public",
       "repoArchived": false,
@@ -129,7 +130,7 @@
       "demoUrl": null
     },
     "eval-defect-bench": {
-      "checkedAt": "2026-11-02",
+      "checkedAt": "2026-12-21",
       "name": "eval-defect-bench",
       "repoVisibility": "public",
       "repoArchived": false,
