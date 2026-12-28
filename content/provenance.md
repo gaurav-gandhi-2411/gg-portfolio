@@ -1455,3 +1455,40 @@ to the current served-index figure, **88,947 items across 38 indexed stores**.
 - Not changed here: `content/resume-data.json`, `content/resume-metrics.json` and `public/resume.pdf`,
   which still say ~52K items / 8 stores until the owner regenerates the resume. The earlier rows above
   and the Wave 18/19/20 ledgers keep their historical values on purpose.
+
+## Wave 15 pipeline proposals — 2026-12-28 (LLM-consensus, pending human review)
+
+Each proposal below passed all three stages (curator score against `docs/content-pipeline-rubric.md`, framer draft, verifier cross-check from a different model family) but is **not yet reflected in any case study** — this is LLM-consensus judgment, not a human-reviewed claim. Fold into the relevant case study by hand if you agree; delete this section once actioned or rejected.
+
+- **gaurav-gandhi-2411/triage-iq** (curator 4/5 — The fact shows a measurable LLM performance result, is directly present in the README, adds new information not covered in the current copy, and while undated it appears recent enough to be relevant.; verifier: The draft accurately reflects all numerical values, statistical metrics, and methodological details present in the source text without adding unsupported claims or altering the tone.)
+  Source: `README.md:52`
+  Draft: "Measured LLM synthesis quality with a regression detector, achieving a mean judge score of 12.09 / 15 (80.6%) across 64 samples (bootstrap 95% CI 11.64–12.52)."
+  Suggested provenance ID: `triage-iq-readme`
+- **gaurav-gandhi-2411/triage-iq** (curator 4/5 — Demonstrates a measurable 68.8% component accuracy verifiable in the README, not redundant with existing copy, but lacks a recent date, so passes with a recency caveat.; verifier: The draft accurately reflects the specific metrics (68.8%, 44/64, 56.6-78.8%) and statistical method (Wilson 95% CI) provided in the source text without adding unsupported claims or altering the tone.)
+  Source: `README.md:53`
+  Draft: "Measured component accuracy of 68.8% (44 out of 64) with a 95% Wilson confidence interval of 56.6%–78.8%."
+  Suggested provenance ID: `llm-synthesis-accuracy`
+- **gaurav-gandhi-2411/triage-iq** (curator 4/5 — Shows a measurable 6.95pp improvement of LightGBM over baseline, is directly in the README, but lacks a date, and isn’t already covered.; verifier: The draft accurately reflects the specific metric (+6.95pp), model (LightGBM), context (k8s bucket), and baseline (majority) found in the source text without adding unsupported claims or tone drift.)
+  Source: `README.md:91`
+  Draft: "Improved model performance by 6.95 percentage points over the majority baseline using LightGBM in the k8s bucket."
+  Suggested provenance ID: `k8s-lightgbm-performance`
+- **gaurav-gandhi-2411/shelfsense-m5** (curator 4/5 — The fact demonstrates clear modeling skill and is directly quoted from the README, but lacks a recent timestamp, though it adds new detail not in the existing copy.; verifier: The draft accurately reflects the specific technical claims, numerical values (68%, 55%), and causal logic present in the source text without introducing unsupported assertions or tone drift.)
+  Source: `README.md:43`
+  Draft: "Diagnosed that a compound‑Poisson (Tweedie) loss was the appropriate objective, identified SNAP flags and lag‑7/14/28 as high‑value features, and required hierarchy encodings (store_id, cat_id, dept_id) after observing a 68% zero rate and 55% lumpy/erratic classification that predicted classical per‑series methods would fail, leading to the choice of a cross‑series global model to capture the signal."
+  Suggested provenance ID: `eda-implication-tweedie`
+- **gaurav-gandhi-2411/shelfsense-m5** (curator 4/5 — Demonstrates a concrete forecasting skill with verifiable numbers and is not redundant, but lacks an explicit recent date, so it passes with a score of 4.; verifier: All numerical values, specific claims, and causal explanations in the draft are directly supported by the source text without tone drift or unsupported inferences.)
+  Source: `README.md:109`
+  Draft: "Built a stratified sample of 1,000 series (334 FOODS‑top, 333 HOUSEHOLD‑mid, 333 HOBBIES‑low) to make ETS/ARIMA/Prophet runs feasible, achieving an ETS WRMSSE of 0.6541 on the sample. Submitting the model to Kaggle yielded a public score of 0.8377, matching the SN28 baseline despite covering only a fraction of the catalog."
+  Suggested provenance ID: `readme-ets-sample`
+- **gaurav-gandhi-2411/shelfsense-m5** (curator 4/5 — Demonstrates debugging and decision‑making skill and is directly quoted from the README, but lacks a recent date, so it’s not clearly current.; verifier: The draft accurately reflects the specific numbers (442/1,000, 3 hours, ~12 hours, 558 series), the cause (joblib worker pool), and the conclusion (structural failure, honest documentation) found in the source text without adding unsupported claims or tone drift.)
+  Source: `README.md:111`
+  Draft: "Diagnosed that SARIMA fitting crashed due to joblib’s worker pool after processing 442 of 1,000 series in 3 hours, and calculated that sequential fitting would have required ~12 hours for the remaining 558 series. Documented the structural failure of sparse HOBBIES series rather than presenting incomplete results."
+  Suggested provenance ID: `sarima-crash-doc`
+- **gaurav-gandhi-2411/multimodal-fashion-recommender** (curator 4/5 — The fact demonstrates measurable analysis skill and is directly quoted in the README, but lacks a clear recent timestamp while not duplicating existing case‑study content.; verifier: The draft accurately reflects all specific numbers, claims, and causal relationships present in the source text without introducing unsupported information or tone drift.)
+  Source: `README.md:202`
+  Draft: "Measured fused similarity scores for users who browse a single colour across many product types and found the lowest range (0.33–0.38), showing that the embedding is pulled in multiple directions and no modality dominates. The model still retrieved the correct colour (5/5 Black recommendations for a Black‑only buyer) but with weak confidence, indicating a colour‑aware re‑ranking step would improve results."
+  Suggested provenance ID: `readme-colour-fused-similarity`
+- **gaurav-gandhi-2411/AetherArt** (curator 4/5 — Demonstrates skillful visual checkpoint selection and is verifiable via linked reports, not redundant with existing copy, but lacks an explicit recent date.; verifier: The draft accurately reflects the source text's description of the visual selection process, the specific sweep steps (500/1000/1500), the fixed prompts and seed, and the existence of a grid image for the winning checkpoint, without introducing unsupported claims or tone drift.)
+  Source: `README.md:59`
+  Draft: "Selected the best model checkpoint by visually comparing outputs from 500, 1000, and 1500‑step sweeps using four fixed prompts at seed 42, and recorded the winning checkpoint in a grid image."
+  Suggested provenance ID: `lora-checkpoint-selection`
